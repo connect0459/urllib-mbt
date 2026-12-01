@@ -22,6 +22,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-01
+
+### Fixed
+
+#### MoonBit toolchain compatibility
+
+- `internal/percent_encoding`: replace the deprecated `StringBuilder` `size_hint` with `capacity`; behavior is unchanged (#125)
+
+### Miscellaneous
+
+- **chore**: bump `moonbitlang/x` from 0.5.5 to 0.5.9, which raises the minimum version consumers resolve for this dependency (#126)
+- **test**: bump `moonbitlang/quickcheck` from 0.15.0 to 0.15.1, which is used by tests only (#126)
+- **docs**: polish the documentation wording to natural American English (#127)
+- **chore**: bump `markdownlint-cli2` to 0.24.2 (#124, #128)
+- **ci**: bump `hustcer/setup-moonbit` from 1.25 to 1.26 (#123)
+- **note**: the sources are written for the current toolchain (`moon` 0.1.20261119), which CI installs as `latest`; older toolchains are not covered and may fail to build them
+
 ## [0.6.0] - 2026-11-17
 
 ### Added
@@ -264,7 +281,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-[Unreleased]: <https://github.com/connect0459/urllib-mbt/compare/v0.6.0...HEAD>
+[Unreleased]: <https://github.com/connect0459/urllib-mbt/compare/v0.6.1...HEAD>
+[0.6.1]: <https://github.com/connect0459/urllib-mbt/compare/v0.6.0...v0.6.1>
 [0.6.0]: <https://github.com/connect0459/urllib-mbt/compare/v0.5.1...v0.6.0>
 [0.5.1]: <https://github.com/connect0459/urllib-mbt/compare/v0.5.0...v0.5.1>
 [0.5.0]: <https://github.com/connect0459/urllib-mbt/compare/v0.4.5...v0.5.0>
