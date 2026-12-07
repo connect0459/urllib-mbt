@@ -158,6 +158,7 @@ pub impl ToJson for Url // href()
 | `hash()` | `String` | Fragment with leading `#`; empty if absent |
 | `fragment()` | `String?` | Raw fragment without leading `#`; `None` if absent |
 | `origin()` | `String` | Serialized origin |
+| `origin_value()` | `Origin` | Typed origin (see below) |
 | `authority()` | `String` | `username:password@host:port` component |
 
 #### Predicates
@@ -191,6 +192,22 @@ pub impl ToJson for Url // href()
 | `OpaqueHost` | `String` | `foo://exa%23mple/` |
 
 A file URL with an empty host returns `Some(Domain(""))`, while URLs without an authority such as `mailto:` return `None`. `Show` prints the debug form (for example `Ipv4(2130706433)`), not the serialized host; use `hostname()` for that.
+
+`Origin` is read-only like `Host`: match on it, but it cannot be constructed.
+
+| Variant | Payload | Example |
+| :--- | :--- | :--- |
+| `Tuple` | scheme `String`, `Host`, port `Int?` (`None` for the scheme default) | `https://example.com:8443/`; also `blob:https://example.com/uuid` |
+| `Opaque` | none | `file:///tmp/a`, `foo://example.com/`, `blob:` with an invalid inner URL |
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `is_tuple()` | `Bool` | `true` for a tuple origin |
+| `ascii_serialization()` | `String` | Same as `Url::origin` for every URL the parser can produce; `"null"` for an opaque origin |
+| `unicode_serialization()` | `String` | Domain host shown in Unicode (`https://例え.jp`); falls back to the ASCII host when IDNA to-Unicode fails (for example an undecodable `xn--` label) |
+| `is_same_origin(other)` | `Bool` | `true` only for tuple origins with equal scheme, host and port |
+
+`Origin` has no `Eq`: two opaque origins are never the same origin, so `is_same_origin` is `false` for them, even against themselves (`o.is_same_origin(o)` is `false`). This is not reflexive, unlike the URL Standard, because an immutable value has no identity to compare.
 
 ```mbt check
 ///|
