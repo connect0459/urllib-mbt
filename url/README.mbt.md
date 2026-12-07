@@ -54,6 +54,20 @@ test {
 }
 ```
 
+Editing an immutable `Url` (every edit returns a new `Url`):
+
+```mbt check
+///|
+test {
+  let url = @url.parse("https://example.com/a?x=1#top")
+  let params = url.search_params()
+  params.append("y", "2 3")
+  let edited = url.with_pushed_path_segment("b").with_search_params(params)
+  assert_eq(edited.href(), "https://example.com/a/b?x=1&y=2+3#top")
+  assert_eq(url.href(), "https://example.com/a?x=1#top")
+}
+```
+
 IDNA:
 
 ```mbt check
