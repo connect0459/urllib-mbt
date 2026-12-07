@@ -212,6 +212,31 @@ pub fn Url::authority(self : Url) -> String {
 }
 
 ///|
+/// Returns the host as a typed value, or `None` for URLs without a host.
+///
+/// The returned `Host` can be pattern matched but not constructed by callers.
+/// IPv6 pieces are copied, so mutating them does not affect the URL.
+///
+/// ### Example
+///
+/// ```mbt check
+/// test {
+///   inspect(
+///     @url.parse("https://example.com/").host() is Some(Domain("example.com")),
+///     content="true",
+///   )
+///   inspect(
+///     @url.parse("http://127.0.0.1/").host() is Some(Ipv4(0x7F000001U)),
+///     content="true",
+///   )
+///   inspect(@url.parse("mailto:a@example.com").host() is None, content="true")
+/// }
+/// ```
+pub fn Url::host(self : Url) -> Host? {
+  self.host.map(Host::copy)
+}
+
+///|
 /// Returns the domain string when the host is a domain name, or `None` for
 /// IP addresses and URLs without a host.
 ///

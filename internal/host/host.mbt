@@ -35,6 +35,22 @@ pub extend Host with Eq::{not_equal, equal}
 pub extend Host with @moonbitlang/core/debug.Debug::{to_repr}
 
 ///|
+pub impl Show for Host with fn output(self, logger) {
+  logger.write_string(@debug.to_string(self))
+}
+
+///|
+pub extend Host with Show::{to_string, output}
+
+///|
+pub fn Host::copy(self : Host) -> Host {
+  match self {
+    Ipv6(pieces) => Ipv6(pieces.copy())
+    other => other
+  }
+}
+
+///|
 pub suberror HostParseError {
   HostParseError(String)
 }
