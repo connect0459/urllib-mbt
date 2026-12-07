@@ -199,6 +199,32 @@ test {
 | :--- | :--- | :--- |
 | `path_segments()` | `Iter[String]?` | Iterator over decoded path segments; `None` for opaque-path URLs |
 | `join(relative: String)` | `Url raise UrlParseError` | Resolve a relative URL against this URL |
+| `with_pushed_path_segment(segment: String)` | `Url` | Append one segment; returns the input unchanged for opaque-path URLs |
+| `with_extended_path_segments(segments: Array[String])` | `Url` | Append several segments in order |
+| `with_popped_path_segment()` | `Url` | Remove the last segment |
+| `with_cleared_path_segments()` | `Url` | Remove all segments, leaving the root path |
+
+The `with_*` path editors never raise and return the input unchanged when the
+edit does not apply (opaque-path URLs, nothing to remove). Use `Url::equal` to
+detect that.
+
+- A pushed segment is percent-encoded so `/`, `?`, `#` and `%` stay inside one
+  segment (`%` becomes `%25`), and `.` / `..` become `%2E` / `%2E%2E` instead of
+  navigating.
+- Trailing slash: pushing onto `/a/` replaces the empty last segment, giving
+  `/a/b`; popping `/a/b/` drops the empty segment and one more, giving `/a`.
+- For `file:` URLs the drive letter is never removed by pop or clear.
+
+```mbt check
+///|
+test {
+  let url = @url.parse("https://example.com/a/")
+    .with_pushed_path_segment("x/y")
+    .with_extended_path_segments(["b", "c"])
+    .with_popped_path_segment()
+  assert_eq(url.pathname(), "/a/x%2Fy/b")
+}
+```
 
 ```mbt check
 ///|

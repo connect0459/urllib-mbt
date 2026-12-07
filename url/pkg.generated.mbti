@@ -100,6 +100,10 @@ pub fn Url::to_json(Self) -> @json.Json
 pub fn Url::to_repr(Self) -> @debug.Repr
 pub fn Url::to_string(Self) -> String
 pub fn Url::username(Self) -> String
+pub fn Url::with_cleared_path_segments(Self) -> Self
+pub fn Url::with_extended_path_segments(Self, Array[String]) -> Self
+pub fn Url::with_popped_path_segment(Self) -> Self
+pub fn Url::with_pushed_path_segment(Self, String) -> Self
 pub impl Show for Url
 pub impl @json.ToJson for Url
 
