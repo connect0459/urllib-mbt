@@ -448,3 +448,18 @@ test "exec_url records only the URL as input when no base URL is given" {
   }
   assert_eq(r.inputs().length(), 1)
 }
+
+///|
+test "exec_init reports the original init as the result input, not the base-resolved one" {
+  let pattern = @urlpattern.UrlPattern::from_init(
+    @urlpattern.UrlPatternInit::new(pathname=Some("/foo/bar")),
+  )
+  let given = @urlpattern.UrlPatternInit::new(
+    pathname=Some("/foo/bar"),
+    base_url=Some("https://example.com"),
+  )
+  guard pattern.exec_init(given) is Some(result) else { fail("no match") }
+  let input_repr = @debug.render(result.inputs()[0].to_repr())
+  assert_true(input_repr.contains("protocol: None"))
+  assert_true(input_repr.contains("base_url: Some(\"https://example.com\")"))
+}

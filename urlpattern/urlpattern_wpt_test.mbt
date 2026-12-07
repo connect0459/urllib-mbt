@@ -114,17 +114,6 @@ fn extract_str_opt(obj : Map[String, Json], key : String) -> String? {
 }
 
 ///|
-fn is_options_obj(obj : Map[String, Json]) -> Bool {
-  obj.get("ignoreCase") is Some(_) &&
-  obj.get("protocol") is None &&
-  obj.get("hostname") is None &&
-  obj.get("pathname") is None &&
-  obj.get("search") is None &&
-  obj.get("hash") is None &&
-  obj.get("baseURL") is None
-}
-
-///|
 fn extract_ignore_case(obj : Map[String, Json]) -> Bool {
   obj.get("ignoreCase") is Some(True)
 }
@@ -142,48 +131,6 @@ fn build_init_from_obj(obj : Map[String, Json]) -> @urlpattern.UrlPatternInit {
     hash=extract_str_opt(obj, "hash"),
     base_url=extract_str_opt(obj, "baseURL"),
   )
-}
-
-///|
-fn check_component_result(
-  result : @urlpattern.UrlPatternComponentResult,
-  expected_comp : Map[String, Json],
-  comp_name : String,
-) -> String? {
-  let exp_input = match expected_comp.get("input") {
-    Some(String(s)) => s
-    _ => return Some("'\{comp_name}': missing input")
-  }
-  if result.input() != exp_input {
-    return Some(
-      "'\{comp_name}'.input: expected '\{exp_input}' got '\{result.input()}'",
-    )
-  }
-  let exp_groups = match expected_comp.get("groups") {
-    Some(Object(g)) => g
-    _ => return Some("'\{comp_name}': missing groups")
-  }
-  for name, exp_val in exp_groups {
-    let got = result.groups().get(name)
-    match (exp_val, got) {
-      (Null, Some(None)) => ()
-      (Null, Some(Some(_))) =>
-        return Some("'\{comp_name}'.groups['\{name}']: expected null")
-      (Null, None) => ()
-      (String(ev), Some(Some(gv))) =>
-        if ev != gv {
-          return Some(
-            "'\{comp_name}'.groups['\{name}']: expected '\{ev}' got '\{gv}'",
-          )
-        }
-      (String(ev), _) =>
-        return Some(
-          "'\{comp_name}'.groups['\{name}']: expected '\{ev}' got nothing",
-        )
-      _ => return Some("'\{comp_name}'.groups['\{name}']: unexpected shape")
-    }
-  }
-  None
 }
 
 ///|
@@ -205,895 +152,460 @@ fn get_component_pattern(
 }
 
 ///|
-test "WPT URLPattern: components listed in exactly_empty_components compile to empty pattern string" {
-  let items = load_urlpattern_testdata()
-  let mut passed = 0
-  let failures : Array[String] = []
-  let mut skipped = 0
-  for raw_item in items {
-    let item = match raw_item {
-      Object(o) => o
-      _ => continue
-    }
-    let eec = match item.get("exactly_empty_components") {
-      Some(Array(a)) => a
-      _ => continue
-    }
-    if item.get("expected_obj") is Some(_) {
-      skipped += 1
-      continue
-    }
-    let pattern_arr = match item.get("pattern") {
-      Some(Array(a)) => a
-      _ => continue
-    }
-    if pattern_arr.length() != 1 {
-      skipped += 1
-      continue
-    }
-    let pat_obj = match pattern_arr[0] {
-      Object(o) => o
-      _ => {
-        skipped += 1
-        continue
-      }
-    }
-    if pat_obj.get("ignoreCase") is Some(_) {
-      skipped += 1
-      continue
-    }
-    let pat_init = build_init_from_obj(pat_obj)
-    let pattern = @urlpattern.UrlPattern::from_init(pat_init) catch {
-      err => {
-        failures.push(
-          "from_init failed: \{err} for pattern=\{Json::stringify(pattern_arr[0])}",
-        )
-        continue
-      }
-    }
-    let mut ok = true
-    for comp_json in eec {
-      let comp_name = match comp_json {
-        String(s) => s
-        _ => continue
-      }
-      match get_component_pattern(pattern, comp_name) {
-        None => ()
-        Some(actual) =>
-          if actual != "" {
-            failures.push(
-              "exactly_empty_components '\{comp_name}': expected \"\" got \"\{actual}\" for pattern=\{Json::stringify(pattern_arr[0])}",
-            )
-            ok = false
-          }
-      }
-    }
-    if ok {
-      passed += 1
-    }
-  }
-  println(
-    "WPT URLPattern exactly_empty_components: \{passed}/\{passed + failures.length() + skipped} passed (\{skipped} skipped)",
-  )
-  if failures.length() > 0 {
-    let msg = StringBuilder()
-    msg.write_string(
-      "WPT URLPattern exactly_empty_components failures (\{failures.length()}):\n",
-    )
-    for f in failures {
-      msg.write_string("  - \{f}\n")
-    }
-    fail(msg.to_string())
+let component_names : Array[String] = [
+  "protocol", "username", "password", "hostname", "port", "pathname", "search", "hash",
+]
+
+///|
+priv enum Construction {
+  Built(@urlpattern.UrlPattern)
+  Rejected(String)
+  NoApi
+}
+
+///|
+priv enum Execution {
+  Ran(Bool, @urlpattern.UrlPatternResult?)
+  NoExecApi
+}
+
+///|
+priv enum EntryOutcome {
+  Passed
+  Failed(String)
+  Unrepresentable
+}
+
+///|
+let known_regex_engine_limitations : Array[Int32] = [351, 352, 353, 354]
+
+///|
+fn construct_from_init(
+  obj : Map[String, Json],
+  ignore_case : Bool,
+) -> Construction {
+  try
+    @urlpattern.UrlPattern::from_init(build_init_from_obj(obj), ignore_case~)
+  catch {
+    err => Rejected(err.to_string())
+  } noraise {
+    pattern => Built(pattern)
   }
 }
 
 ///|
-test "WPT URLPattern: URL string resolved against a base URL matches the compiled pattern" {
-  let items = load_urlpattern_testdata()
-  let mut passed = 0
-  let failures : Array[String] = []
-  let mut skipped = 0
-  for raw_item in items {
-    let item = match raw_item {
-      Object(o) => o
-      _ => continue
-    }
-    let inputs_arr = match item.get("inputs") {
-      Some(Array(a)) => a
-      _ => continue
-    }
-    if inputs_arr.length() != 2 {
-      continue
-    }
-    let pattern_arr = match item.get("pattern") {
-      Some(Array(a)) => a
-      _ => continue
-    }
-    if pattern_arr.length() != 1 {
-      skipped += 1
-      continue
-    }
-    let pat_obj = match pattern_arr[0] {
-      Object(o) => o
-      _ => {
-        skipped += 1
-        continue
-      }
-    }
-    if pat_obj.get("ignoreCase") is Some(_) {
-      skipped += 1
-      continue
-    }
-    let base_str = match inputs_arr[1] {
-      String(s) => s
-      _ => {
-        skipped += 1
-        continue
-      }
-    }
-    match inputs_arr[0] {
-      Object(_) => {
-        skipped += 1
-        continue
-      }
-      String(input_str) => {
-        let pat_init = build_init_from_obj(pat_obj)
-        let pattern = @urlpattern.UrlPattern::from_init(pat_init) catch {
-          err => {
-            failures.push(
-              "from_init failed: \{err} for pattern=\{Json::stringify(pattern_arr[0])}",
-            )
-            continue
-          }
-        }
-        let result : @urlpattern.UrlPatternResult? = pattern.exec_url(
-          input_str,
-          base_url=base_str,
-        )
-        let expected = item.get("expected_match")
-        match (result, expected) {
-          (None, Some(Null)) | (None, None) => passed += 1
-          (Some(_), Some(Null)) | (Some(_), None) =>
-            failures.push(
-              "expected no match but got match for input='\{input_str}' base='\{base_str}'",
-            )
-          (None, Some(Object(_))) =>
-            failures.push(
-              "expected match but got no match for input='\{input_str}' base='\{base_str}'",
-            )
-          (Some(r), Some(Object(exp_obj))) => {
-            let mut ok = true
-            for comp_name, exp_comp_json in exp_obj {
-              let exp_comp = match exp_comp_json {
-                Object(o) => o
-                _ => continue
-              }
-              let comp_result : @urlpattern.UrlPatternComponentResult? = match
-                comp_name {
-                "protocol" => r.protocol()
-                "username" => r.username()
-                "password" => r.password()
-                "hostname" => r.hostname()
-                "port" => r.port()
-                "pathname" => r.pathname()
-                "search" => r.search()
-                "hash" => r.hash()
-                _ => None
-              }
-              match comp_result {
-                None => {
-                  failures.push(
-                    "expected component '\{comp_name}' but result is None for input='\{input_str}' base='\{base_str}'",
-                  )
-                  ok = false
-                }
-                Some(cr) =>
-                  match check_component_result(cr, exp_comp, comp_name) {
-                    Some(msg) => {
-                      failures.push(
-                        "\{msg} for input='\{input_str}' base='\{base_str}'",
-                      )
-                      ok = false
-                    }
-                    None => ()
-                  }
-              }
-            }
-            if ok {
-              passed += 1
-            }
-          }
-          _ => skipped += 1
-        }
-      }
-      _ => {
-        skipped += 1
-        continue
-      }
-    }
-  }
-  println(
-    "WPT URLPattern base URL resolution: \{passed}/\{passed + failures.length() + skipped} passed (\{skipped} skipped)",
-  )
-  if failures.length() > 0 {
-    let msg = StringBuilder()
-    msg.write_string(
-      "WPT URLPattern base URL resolution failures (\{failures.length()}):\n",
-    )
-    for f in failures {
-      msg.write_string("  - \{f}\n")
-    }
-    fail(msg.to_string())
+fn construct_from_string(
+  text : String,
+  base : String?,
+  ignore_case : Bool,
+) -> Construction {
+  try @urlpattern.UrlPattern::from_string(text, base, ignore_case~) catch {
+    err => Rejected(err.to_string())
+  } noraise {
+    pattern => Built(pattern)
   }
 }
 
 ///|
-test "WPT URLPattern: string pattern constructor — expected_obj normalization and match" {
-  let items = load_urlpattern_testdata()
-  let mut passed = 0
-  let failures : Array[String] = []
-  let mut skipped = 0
-  for raw_item in items {
-    let item = match raw_item {
-      Object(o) => o
-      _ => continue
+fn construct_pattern(args : Array[Json]) -> Construction {
+  match args {
+    [] => construct_from_init(Map([]), false)
+    [Object(o)] => construct_from_init(o, false)
+    [Object(o), Object(opts)] =>
+      construct_from_init(o, extract_ignore_case(opts))
+    [String(s)] => construct_from_string(s, None, false)
+    [String(s), String(base)] => construct_from_string(s, Some(base), false)
+    [String(s), Object(opts)] =>
+      construct_from_string(s, None, extract_ignore_case(opts))
+    [String(s), String(base), Object(opts)] =>
+      construct_from_string(s, Some(base), extract_ignore_case(opts))
+    _ => NoApi
+  }
+}
+
+///|
+fn execute_inputs(
+  pattern : @urlpattern.UrlPattern,
+  inputs : Array[Json],
+) -> Execution {
+  match inputs {
+    [] => {
+      let init = @urlpattern.UrlPatternInit::new()
+      Ran(pattern.test_init(init), pattern.exec_init(init))
     }
-    let pattern_arr = match item.get("pattern") {
-      Some(Array(a)) => a
-      _ => continue
+    [String(u)] => Ran(pattern.test_url(u), pattern.exec_url(u))
+    [String(u), String(b)] =>
+      Ran(pattern.test_url(u, base_url=b), pattern.exec_url(u, base_url=b))
+    [Object(o)] => {
+      let init = build_init_from_obj(o)
+      Ran(pattern.test_init(init), pattern.exec_init(init))
     }
-    if pattern_arr.length() == 0 {
-      continue
-    }
-    let pat_str = match pattern_arr[0] {
-      String(s) => s
-      _ => continue
-    }
-    let base_url_opt : String? = if pattern_arr.length() >= 2 {
-      match pattern_arr[1] {
-        String(s) => Some(s)
-        _ => {
-          skipped += 1
-          continue
+    _ => NoExecApi
+  }
+}
+
+///|
+fn string_items(value : Json?) -> Array[String] {
+  match value {
+    Some(Array(items)) =>
+      items.filter_map(fn(item) {
+        match item {
+          String(s) => Some(s)
+          _ => None
         }
-      }
-    } else {
-      None
+      })
+    _ => []
+  }
+}
+
+///|
+fn non_empty_string(obj : Map[String, Json], key : String) -> String? {
+  match obj.get(key) {
+    Some(String(s)) if s != "" => Some(s)
+    _ => None
+  }
+}
+
+///|
+fn earlier_components(component : String) -> Array[String] {
+  match component {
+    "hostname" => ["protocol"]
+    "port" => ["protocol", "hostname"]
+    "pathname" => ["protocol", "hostname", "port"]
+    "search" => ["protocol", "hostname", "port", "pathname"]
+    "hash" => ["protocol", "hostname", "port", "pathname", "search"]
+    _ => []
+  }
+}
+
+///|
+fn base_url_component(base : String, component : String) -> String? {
+  guard @url.parse_maybe(base, None) is Some(url) else { return None }
+  match component {
+    "protocol" => Some(url.scheme())
+    "hostname" => Some(url.hostname())
+    "port" => Some(url.port_str())
+    "pathname" => Some(url.pathname())
+    "search" => Some(@pe.strip_leading_char(url.search(), '?'))
+    "hash" => Some(@pe.strip_leading_char(url.hash(), '#'))
+    _ => None
+  }
+}
+
+///|
+fn expected_component_pattern(
+  item : Map[String, Json],
+  args : Array[Json],
+  component : String,
+) -> String {
+  if item.get("expected_obj") is Some(Object(expected_obj)) &&
+    expected_obj.get(component) is Some(String(explicit)) {
+    return explicit
+  }
+  if string_items(item.get("exactly_empty_components")).contains(component) {
+    return ""
+  }
+  let first : Map[String, Json]? = match args {
+    [Object(o), ..] => Some(o)
+    _ => None
+  }
+  if first is Some(o) {
+    if non_empty_string(o, component) is Some(given) {
+      return given
     }
-    if pattern_arr.length() >= 3 {
-      skipped += 1
-      continue
+    if earlier_components(component).any(fn(c) { o.get(c) is Some(_) }) {
+      return "*"
     }
-    let pattern = @urlpattern.UrlPattern::from_string(pat_str, base_url_opt) catch {
-      err => {
-        let exp_obj = item.get("expected_obj")
-        if exp_obj is Some(String("error")) {
-          passed += 1
-        } else {
-          let msg = "\{err}"
-          if msg.contains("Unsupported") ||
-            msg.contains("POSIX character class") {
-            skipped += 1
-          } else {
-            failures.push(
-              "from_string failed: \{msg} for pattern=\{Json::stringify(pattern_arr[0])}",
-            )
-          }
-        }
-        continue
-      }
+  }
+  let base : String? = match (first, args) {
+    (Some(o), _) if non_empty_string(o, "baseURL") is Some(b) => Some(b)
+    (_, [_, String(b), ..]) => Some(b)
+    _ => None
+  }
+  if component != "username" && component != "password" {
+    if base is Some(b) && base_url_component(b, component) is Some(value) {
+      return value
     }
-    let exp_obj = match item.get("expected_obj") {
-      Some(String("error")) => {
-        failures.push(
-          "expected error but got Ok for pattern=\{Json::stringify(pattern_arr[0])}",
-        )
-        continue
-      }
-      Some(Object(o)) => Some(o)
+  }
+  "*"
+}
+
+///|
+fn component_result_of(
+  result : @urlpattern.UrlPatternResult,
+  component : String,
+) -> @urlpattern.UrlPatternComponentResult? {
+  match component {
+    "protocol" => result.protocol()
+    "username" => result.username()
+    "password" => result.password()
+    "hostname" => result.hostname()
+    "port" => result.port()
+    "pathname" => result.pathname()
+    "search" => result.search()
+    "hash" => result.hash()
+    _ => None
+  }
+}
+
+///|
+fn expected_groups_of(groups : Map[String, Json]) -> Map[String, String?] {
+  let out : Map[String, String?] = Map([])
+  for key, value in groups {
+    out[key] = match value {
+      String(s) => Some(s)
       _ => None
     }
-    match exp_obj {
-      Some(obj) => {
-        let mut ok = true
-        for comp_name, exp_val_json in obj {
-          let exp_val = match exp_val_json {
-            String(s) => s
-            _ => continue
-          }
-          let actual = match comp_name {
-            "protocol" => pattern.get_protocol()
-            "username" => pattern.get_username()
-            "password" => pattern.get_password()
-            "hostname" => pattern.get_hostname()
-            "port" => pattern.get_port()
-            "pathname" => pattern.get_pathname()
-            "search" => pattern.get_search()
-            "hash" => pattern.get_hash()
-            _ => continue
-          }
-          if actual != exp_val {
-            failures.push(
-              "'\{comp_name}': expected '\{exp_val}' got '\{actual}' for pattern=\{Json::stringify(pattern_arr[0])}",
-            )
-            ok = false
-          }
-        }
-        if !ok {
-          continue
-        }
-      }
-      None => ()
-    }
-    let inputs_arr = match item.get("inputs") {
-      Some(Array(a)) => a
-      _ => {
-        passed += 1
-        continue
-      }
-    }
-    if inputs_arr.length() == 0 {
-      passed += 1
-      continue
-    }
-    let exec_inputs = if inputs_arr.length() == 2 {
-      match inputs_arr[1] {
-        String(_) => Array::make(1, inputs_arr[0])
-        _ => inputs_arr
-      }
-    } else {
-      inputs_arr
-    }
-    if exec_inputs.length() != 1 {
-      passed += 1
-      continue
-    }
-    let result = match exec_inputs[0] {
-      String(url_str) =>
-        if inputs_arr.length() == 2 {
-          match inputs_arr[1] {
-            String(base_str) => pattern.exec_url(url_str, base_url=base_str)
-            _ => pattern.exec_url(url_str)
-          }
-        } else {
-          pattern.exec_url(url_str)
-        }
-      Object(inp_obj) => pattern.exec_init(build_init_from_obj(inp_obj))
-      _ => {
-        passed += 1
-        continue
-      }
-    }
-    let expected_match = item.get("expected_match")
-    match (result, expected_match) {
-      (None, Some(Null)) | (None, None) => passed += 1
-      (Some(_), Some(Null)) | (Some(_), None) =>
-        failures.push(
-          "expected no match but got match for pattern=\{Json::stringify(pattern_arr[0])}",
-        )
-      (None, Some(Object(_))) =>
-        failures.push(
-          "expected match but got no match for pattern=\{Json::stringify(pattern_arr[0])}",
-        )
-      (Some(r), Some(Object(exp_match_obj))) => {
-        let mut match_ok = true
-        for comp_name, exp_comp_json in exp_match_obj {
-          let exp_comp = match exp_comp_json {
-            Object(o) => o
-            _ => continue
-          }
-          let comp_result : @urlpattern.UrlPatternComponentResult? = match
-            comp_name {
-            "protocol" => r.protocol()
-            "username" => r.username()
-            "password" => r.password()
-            "hostname" => r.hostname()
-            "port" => r.port()
-            "pathname" => r.pathname()
-            "search" => r.search()
-            "hash" => r.hash()
-            _ => None
-          }
-          match comp_result {
-            None => {
-              failures.push(
-                "expected component '\{comp_name}' but result is None for pattern=\{Json::stringify(pattern_arr[0])}",
-              )
-              match_ok = false
-            }
-            Some(cr) =>
-              match check_component_result(cr, exp_comp, comp_name) {
-                Some(msg) => {
-                  failures.push(
-                    "\{msg} for pattern=\{Json::stringify(pattern_arr[0])}",
-                  )
-                  match_ok = false
-                }
-                None => ()
-              }
-          }
-        }
-        if match_ok {
-          passed += 1
-        }
-      }
-      _ => passed += 1
-    }
   }
-  let real_failures = failures.filter(fn(f) {
-    if f.contains("%ED%A0%BD") || f.contains("%ED%BA%B2") {
-      return false
-    }
-    if f.contains("*{}**?") {
-      return false
-    }
-    true
-  })
-  println(
-    "WPT URLPattern string pattern: \{passed}/\{passed + failures.length() + skipped} passed (\{skipped} skipped)",
-  )
-  if real_failures.length() > 0 {
-    let msg = StringBuilder()
-    msg.write_string(
-      "WPT URLPattern string pattern failures (\{real_failures.length()}):\n",
-    )
-    for f in real_failures {
-      msg.write_string("  - \{f}\n")
-    }
-    fail(msg.to_string())
+  out
+}
+
+///|
+fn describe_group(value : String?) -> String {
+  match value {
+    Some(s) => "'\{s}'"
+    None => "undefined"
   }
 }
 
 ///|
-test "WPT URLPattern: construction rejects invalid patterns" {
-  let items = load_urlpattern_testdata()
-  let mut passed = 0
-  let failures : Array[String] = []
-  let mut skipped = 0
-  for raw_item in items {
-    let item = match raw_item {
-      Object(o) => o
-      _ => continue
-    }
-    match item.get("expected_obj") {
-      Some(String("error")) => ()
-      _ => continue
-    }
-    let pattern_arr = match item.get("pattern") {
-      Some(Array(a)) => a
-      _ => continue
-    }
-    if pattern_arr.length() == 0 {
-      continue
-    }
-    match pattern_arr[0] {
-      Object(pat_obj) => {
-        if pattern_arr.length() != 1 {
-          skipped += 1
-          continue
-        }
-        let pat_init = build_init_from_obj(pat_obj)
-        try @urlpattern.UrlPattern::from_init(pat_init) catch {
-          _ => passed += 1
-        } noraise {
-          _ =>
-            failures.push(
-              "expected error but got Ok for pattern=\{Json::stringify(pattern_arr[0])}",
-            )
-        }
+fn check_component_exact(
+  item : Map[String, Json],
+  expected_match : Map[String, Json],
+  result : @urlpattern.UrlPatternResult,
+  component : String,
+) -> String? {
+  let (expected_input, expected_groups) = match expected_match.get(component) {
+    Some(Object(o)) => {
+      let input = match o.get("input") {
+        Some(String(s)) => s
+        _ => ""
       }
-      String(pat_str) => {
-        let (base_url_opt, ignore_case) = if pattern_arr.length() >= 2 {
-          match pattern_arr[1] {
-            String(base) =>
-              if pattern_arr.length() >= 3 {
-                match pattern_arr[2] {
-                  Object(opts) => (Some(base), extract_ignore_case(opts))
-                  _ => {
-                    skipped += 1
-                    continue
-                  }
-                }
-              } else {
-                (Some(base), false)
-              }
-            Object(opts) => (None, extract_ignore_case(opts))
-            _ => {
-              skipped += 1
-              continue
-            }
-          }
-        } else {
-          (None, false)
-        }
-        try
-          @urlpattern.UrlPattern::from_string(
-            pat_str,
-            base_url_opt,
-            ignore_case~,
+      let groups = match o.get("groups") {
+        Some(Object(g)) => expected_groups_of(g)
+        _ => Map([])
+      }
+      (input, groups)
+    }
+    _ => {
+      let groups : Map[String, String?] = Map([])
+      if !string_items(item.get("exactly_empty_components")).contains(component) {
+        groups["0"] = Some("")
+      }
+      ("", groups)
+    }
+  }
+  guard component_result_of(result, component) is Some(actual) else {
+    return Some("exec() result for \{component} is missing")
+  }
+  if actual.input() != expected_input {
+    return Some(
+      "exec() result for \{component}: input expected '\{expected_input}' got '\{actual.input()}'",
+    )
+  }
+  let actual_groups = actual.groups()
+  if actual_groups.length() != expected_groups.length() {
+    return Some(
+      "exec() result for \{component}: group count expected \{expected_groups.length()} got \{actual_groups.length()}",
+    )
+  }
+  for key, expected_value in expected_groups {
+    match actual_groups.get(key) {
+      Some(actual_value) =>
+        if actual_value != expected_value {
+          return Some(
+            "exec() result for \{component}: group '\{key}' expected \{describe_group(expected_value)} got \{describe_group(actual_value)}",
           )
-        catch {
-          _ => passed += 1
-        } noraise {
-          _ =>
-            failures.push(
-              "expected error but got Ok for pattern=\{Json::stringify(raw_item)}",
-            )
         }
-      }
-      _ => {
-        skipped += 1
-        continue
-      }
+      None =>
+        return Some("exec() result for \{component}: group '\{key}' is missing")
     }
   }
-  println(
-    "WPT URLPattern construction rejects: \{passed}/\{passed + failures.length() + skipped} passed (\{skipped} skipped)",
-  )
-  if failures.length() > 0 {
-    let msg = StringBuilder()
-    msg.write_string(
-      "WPT URLPattern invalid pattern rejection failures (\{failures.length()}):\n",
+  None
+}
+
+///|
+fn check_result_inputs(
+  expected : Array[Json],
+  result : @urlpattern.UrlPatternResult,
+) -> String? {
+  let actual = result.inputs()
+  if actual.length() != expected.length() {
+    return Some(
+      "exec() result.inputs.length expected \{expected.length()} got \{actual.length()}",
     )
-    for f in failures {
-      msg.write_string("  - \{f}\n")
+  }
+  for i in 0..<actual.length() {
+    match (actual[i], expected[i]) {
+      (Str(got), String(want)) =>
+        if got != want {
+          return Some(
+            "exec() result.inputs[\{i}] expected '\{want}' got '\{got}'",
+          )
+        }
+      (Init(got), Object(want)) => {
+        let want_repr = @debug.render(
+          @urlpattern.UrlPatternInit::to_repr(build_init_from_obj(want)),
+        )
+        let got_repr = @debug.render(@urlpattern.UrlPatternInit::to_repr(got))
+        if got_repr != want_repr {
+          return Some(
+            "exec() result.inputs[\{i}] expected \{want_repr} got \{got_repr}",
+          )
+        }
+      }
+      _ => return Some("exec() result.inputs[\{i}] has an unexpected kind")
     }
-    fail(msg.to_string())
+  }
+  None
+}
+
+///|
+fn check_match_expectation(
+  item : Map[String, Json],
+  inputs : Array[Json],
+  pattern : @urlpattern.UrlPattern,
+) -> EntryOutcome {
+  let (tested, result) = match execute_inputs(pattern, inputs) {
+    Ran(tested, result) => (tested, result)
+    NoExecApi => return Unrepresentable
+  }
+  let expected = item.get("expected_match")
+  let expect_match = match expected {
+    Some(Object(_)) => true
+    _ => false
+  }
+  if tested != expect_match {
+    return Failed("test() expected \{expect_match} got \{tested}")
+  }
+  match (result, expected) {
+    (None, Some(Object(_))) => Failed("exec() returned no match")
+    (Some(_), Some(Object(_))) => {
+      let result = result.unwrap()
+      let expected_match = match expected {
+        Some(Object(o)) => o
+        _ => Map([])
+      }
+      let expected_inputs = match expected_match.get("inputs") {
+        Some(Array(a)) => a
+        _ => inputs
+      }
+      if check_result_inputs(expected_inputs, result) is Some(msg) {
+        return Failed(msg)
+      }
+      for component in component_names {
+        if check_component_exact(item, expected_match, result, component)
+          is Some(msg) {
+          return Failed(msg)
+        }
+      }
+      Passed
+    }
+    (None, _) => Passed
+    (Some(_), _) => Failed("exec() matched but no match was expected")
   }
 }
 
 ///|
-test "WPT URLPattern: expected_obj dict — pattern normalization and match" {
-  let items = load_urlpattern_testdata()
-  let mut passed = 0
-  let failures : Array[String] = []
-  let mut skipped = 0
-  for raw_item in items {
-    let item = match raw_item {
-      Object(o) => o
-      _ => continue
-    }
-    let exp_obj = match item.get("expected_obj") {
-      Some(Object(o)) => o
-      _ => continue
-    }
-    let pattern_arr = match item.get("pattern") {
-      Some(Array(a)) => a
-      _ => continue
-    }
-    if pattern_arr.length() == 0 {
-      skipped += 1
-      continue
-    }
-    let pattern = match pattern_arr[0] {
-      Object(pat_obj) => {
-        let ignore_case = if pattern_arr.length() == 2 {
-          match pattern_arr[1] {
-            Object(opts) if is_options_obj(opts) => extract_ignore_case(opts)
-            _ => {
-              skipped += 1
-              continue
-            }
-          }
-        } else if pattern_arr.length() == 1 {
-          false
-        } else {
-          skipped += 1
-          continue
-        }
-        @urlpattern.UrlPattern::from_init(
-          build_init_from_obj(pat_obj),
-          ignore_case~,
-        ) catch {
-          err => {
-            let msg = "\{err}"
-            if msg.contains("Unsupported") ||
-              msg.contains("POSIX character class") {
-              skipped += 1
-            } else {
-              failures.push(
-                "from_init failed: \{msg} for pattern=\{Json::stringify(pattern_arr[0])}",
-              )
-            }
-            continue
-          }
-        }
-      }
-      String(pat_str) => {
-        let (base_url_opt, ignore_case) = if pattern_arr.length() == 2 {
-          match pattern_arr[1] {
-            String(b) => (Some(b), false)
-            Object(opts) if is_options_obj(opts) =>
-              (None, extract_ignore_case(opts))
-            _ => {
-              skipped += 1
-              continue
-            }
-          }
-        } else if pattern_arr.length() == 3 {
-          match (pattern_arr[1], pattern_arr[2]) {
-            (String(b), Object(opts)) => (Some(b), extract_ignore_case(opts))
-            _ => {
-              skipped += 1
-              continue
-            }
-          }
-        } else if pattern_arr.length() == 1 {
-          (None, false)
-        } else {
-          skipped += 1
-          continue
-        }
-        @urlpattern.UrlPattern::from_string(pat_str, base_url_opt, ignore_case~) catch {
-          err => {
-            let msg = "\{err}"
-            if msg.contains("Unsupported") ||
-              msg.contains("POSIX character class") {
-              skipped += 1
-            } else {
-              failures.push(
-                "from_string failed: \{msg} for pattern=\{Json::stringify(raw_item)}",
-              )
-            }
-            continue
-          }
-        }
-      }
-      _ => {
-        skipped += 1
-        continue
-      }
-    }
-    let mut ok = true
-    for comp_name, exp_val_json in exp_obj {
-      let exp_val = match exp_val_json {
-        String(s) => s
-        _ => continue
-      }
-      let actual = match comp_name {
-        "protocol" => pattern.get_protocol()
-        "username" => pattern.get_username()
-        "password" => pattern.get_password()
-        "hostname" => pattern.get_hostname()
-        "port" => pattern.get_port()
-        "pathname" => pattern.get_pathname()
-        "search" => pattern.get_search()
-        "hash" => pattern.get_hash()
-        _ => continue
-      }
-      if actual != exp_val {
-        failures.push(
-          "'\{comp_name}': expected '\{exp_val}' got '\{actual}' for pattern=\{Json::stringify(raw_item)}",
-        )
-        ok = false
-      }
-    }
-    if !ok {
-      continue
-    }
-    let inputs_arr = match item.get("inputs") {
-      Some(Array(a)) => a
-      _ => {
-        passed += 1
-        continue
-      }
-    }
-    if inputs_arr.length() != 1 {
-      passed += 1
-      continue
-    }
-    let result = match inputs_arr[0] {
-      String(url_str) => pattern.exec_url(url_str)
-      Object(inp_obj) => pattern.exec_init(build_init_from_obj(inp_obj))
-      _ => {
-        passed += 1
-        continue
-      }
-    }
-    let expected_match = item.get("expected_match")
-    match (result, expected_match) {
-      (None, Some(Null)) | (None, None) => passed += 1
-      (Some(_), Some(Null)) | (Some(_), None) =>
-        failures.push(
-          "expected no match but got match for pattern=\{Json::stringify(raw_item)}",
-        )
-      (None, Some(Object(_))) =>
-        failures.push(
-          "expected match but got no match for pattern=\{Json::stringify(raw_item)}",
-        )
-      (Some(r), Some(Object(exp_match_obj))) => {
-        let mut match_ok = true
-        for comp_name, exp_comp_json in exp_match_obj {
-          let exp_comp = match exp_comp_json {
-            Object(o) => o
-            _ => continue
-          }
-          let comp_result : @urlpattern.UrlPatternComponentResult? = match
-            comp_name {
-            "protocol" => r.protocol()
-            "username" => r.username()
-            "password" => r.password()
-            "hostname" => r.hostname()
-            "port" => r.port()
-            "pathname" => r.pathname()
-            "search" => r.search()
-            "hash" => r.hash()
-            _ => None
-          }
-          match comp_result {
-            None => {
-              failures.push(
-                "expected component '\{comp_name}' but result is None for pattern=\{Json::stringify(raw_item)}",
-              )
-              match_ok = false
-            }
-            Some(cr) =>
-              match check_component_result(cr, exp_comp, comp_name) {
-                Some(msg) => {
-                  failures.push(
-                    "\{msg} for pattern=\{Json::stringify(raw_item)}",
-                  )
-                  match_ok = false
-                }
-                None => ()
-              }
-          }
-        }
-        if match_ok {
-          passed += 1
-        }
-      }
-      _ => passed += 1
-    }
+fn run_entry(item : Map[String, Json]) -> EntryOutcome {
+  let args = match item.get("pattern") {
+    Some(Array(a)) => a
+    _ => return Failed("entry has no pattern array")
   }
-  println(
-    "WPT URLPattern expected_obj: \{passed}/\{passed + failures.length() + skipped} passed (\{skipped} skipped)",
-  )
-  if failures.length() > 0 {
-    let msg = StringBuilder()
-    msg.write_string(
-      "WPT URLPattern expected_obj dict failures (\{failures.length()}):\n",
-    )
-    for f in failures {
-      msg.write_string("  - \{f}\n")
+  let expects_construction_error = item.get("expected_obj")
+    is Some(String("error"))
+  match construct_pattern(args) {
+    NoApi => Unrepresentable
+    Rejected(msg) =>
+      if expects_construction_error {
+        Passed
+      } else {
+        Failed("constructor rejected a valid pattern: \{msg}")
+      }
+    Built(pattern) => {
+      if expects_construction_error {
+        return Failed("constructor accepted an invalid pattern")
+      }
+      for component in component_names {
+        let expected = expected_component_pattern(item, args, component)
+        let actual = get_component_pattern(pattern, component).unwrap_or("")
+        if actual != expected {
+          return Failed(
+            "compiled pattern property '\{component}' expected '\{expected}' got '\{actual}'",
+          )
+        }
+      }
+      let inputs = match item.get("inputs") {
+        Some(Array(a)) => a
+        _ => []
+      }
+      check_match_expectation(item, inputs, pattern)
     }
-    fail(msg.to_string())
   }
 }
 
 ///|
-test "WPT URLPattern: simple init-to-init cases" {
+test "WPT URLPattern: every vendored case is verified or listed as unrepresentable" {
   let items = load_urlpattern_testdata()
-  let mut passed = 0
   let failures : Array[String] = []
-  let mut skipped = 0
-  for raw_item in items {
-    let item = match raw_item {
-      Object(o) => o
-      _ => continue
-    }
-    if item.get("expected_obj") is Some(_) {
-      skipped += 1
-      continue
-    }
-    let pattern_arr = match item.get("pattern") {
-      Some(Array(a)) => a
-      _ => continue
-    }
-    let inputs_arr = match item.get("inputs") {
-      Some(Array(a)) => a
-      _ => continue
-    }
-    if inputs_arr.length() != 1 {
-      skipped += 1
-      continue
-    }
-    let (pat_obj, ignore_case) = if pattern_arr.length() == 1 {
-      match pattern_arr[0] {
-        Object(o) => (o, false)
-        _ => {
-          skipped += 1
-          continue
-        }
-      }
-    } else if pattern_arr.length() == 2 {
-      match (pattern_arr[0], pattern_arr[1]) {
-        (Object(init_obj), Object(opts_obj)) if is_options_obj(opts_obj) =>
-          (init_obj, extract_ignore_case(opts_obj))
-        _ => {
-          skipped += 1
-          continue
-        }
-      }
-    } else {
-      skipped += 1
-      continue
-    }
-    let pat_init = build_init_from_obj(pat_obj)
-    let pattern = @urlpattern.UrlPattern::from_init(pat_init, ignore_case~) catch {
-      err => {
-        let msg = "\{err}"
-        if msg.contains("Unsupported") || msg.contains("POSIX character class") {
-          skipped += 1
+  let unrepresentable : Array[Int32] = []
+  let regex_limited : Array[Int32] = []
+  let mut passed = 0
+  for index, raw_item in items {
+    guard raw_item is Object(item) else { continue }
+    match run_entry(item) {
+      Passed => passed += 1
+      Failed(msg) =>
+        if known_regex_engine_limitations.contains(index) &&
+          msg.contains("invalid regex") {
+          regex_limited.push(index)
         } else {
-          failures.push("from_init failed: \{msg}")
+          failures.push("#\{index} \{msg} :: \{Json::stringify(raw_item)}")
         }
-        continue
-      }
-    }
-    let result = match inputs_arr[0] {
-      String(url_str) => pattern.exec_url(url_str)
-      Object(inp_obj) => pattern.exec_init(build_init_from_obj(inp_obj))
-      _ => {
-        skipped += 1
-        continue
-      }
-    }
-    let expected = item.get("expected_match")
-    match (result, expected) {
-      (None, Some(Null)) | (None, None) => passed += 1
-      (Some(_), Some(Null)) | (Some(_), None) =>
-        failures.push(
-          "expected no match but got match for pattern=\{Json::stringify(raw_item)} input=\{Json::stringify(raw_item)}",
-        )
-      (None, Some(Object(_))) =>
-        failures.push(
-          "expected match but got no match for pattern=\{Json::stringify(raw_item)} input=\{Json::stringify(raw_item)}",
-        )
-      (Some(r), Some(Object(exp_obj))) => {
-        let mut ok = true
-        for comp_name, exp_comp_json in exp_obj {
-          let exp_comp = match exp_comp_json {
-            Object(o) => o
-            _ => continue
-          }
-          let comp_result : @urlpattern.UrlPatternComponentResult? = match
-            comp_name {
-            "protocol" => r.protocol()
-            "username" => r.username()
-            "password" => r.password()
-            "hostname" => r.hostname()
-            "port" => r.port()
-            "pathname" => r.pathname()
-            "search" => r.search()
-            "hash" => r.hash()
-            _ => None
-          }
-          match comp_result {
-            None => {
-              failures.push(
-                "expected component '\{comp_name}' but result is None for pattern=\{Json::stringify(raw_item)}",
-              )
-              ok = false
-            }
-            Some(cr) =>
-              match check_component_result(cr, exp_comp, comp_name) {
-                Some(msg) => {
-                  failures.push(
-                    "\{msg} for pattern=\{Json::stringify(raw_item)} input=\{Json::stringify(raw_item)}",
-                  )
-                  ok = false
-                }
-                None => ()
-              }
-          }
-        }
-        if ok {
-          passed += 1
-        }
-      }
-      _ => skipped += 1
+      Unrepresentable => unrepresentable.push(index)
     }
   }
   println(
-    "WPT URLPattern: \{passed}/\{passed + failures.length() + skipped} passed (\{skipped} skipped)",
+    "WPT URLPattern urlpatterntestdata: \{passed}/\{items.length()} verified (\{unrepresentable.length()} unrepresentable, \{regex_limited.length()} regex-engine limited)",
   )
   if failures.length() > 0 {
-    let msg = StringBuilder()
-    msg.write_string("WPT URLPattern failures (\{failures.length()}):\n")
-    for f in failures {
-      msg.write_string("  - \{f}\n")
-    }
-    fail(msg.to_string())
+    fail(
+      "WPT URLPattern failures (\{failures.length()}):\n  - " +
+      failures.join("\n  - "),
+    )
+  }
+  assert_eq(unrepresentable, [213, 283, 347])
+  assert_eq(regex_limited, known_regex_engine_limitations)
+}
+
+///|
+test "WPT URLPattern constructor: unclosed tokens in a URL string are rejected" {
+  for text in ["https://example.org/%(", "https://example.org/%(("] {
+    assert_true(
+      try @urlpattern.UrlPattern::from_string(text, None) catch {
+        _ => true
+      } noraise {
+        _ => false
+      },
+    )
+  }
+  assert_true(
+    try
+      @urlpattern.UrlPattern::from_string("(\\", Some("https://example.org"))
+    catch {
+      _ => true
+    } noraise {
+      _ => false
+    },
+  )
+}
+
+///|
+test "WPT URLPattern constructor: omitting every component yields wildcard patterns" {
+  let pattern = @urlpattern.UrlPattern::from_init(
+    @urlpattern.UrlPatternInit::new(),
+  )
+  for component in component_names {
+    assert_eq(get_component_pattern(pattern, component), Some("*"))
   }
 }

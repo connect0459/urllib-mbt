@@ -1,6 +1,6 @@
 # `urlpattern` package
 
-URLPattern route matching for [MoonBit](https://moonbitlang.com). Implements the [URL Pattern Standard](https://urlpattern.spec.whatwg.org/) with full WPT (Web Platform Tests) coverage.
+URLPattern route matching for [MoonBit](https://moonbitlang.com). Implements the [URL Pattern Standard](https://urlpattern.spec.whatwg.org/) with the vendored WPT (Web Platform Tests) data suites run in full.
 
 ## Key types
 

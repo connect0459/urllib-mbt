@@ -1,6 +1,6 @@
 # `url` package
 
-WHATWG URL parsing, mutation, and URLSearchParams for [MoonBit](https://moonbitlang.com). Implements the [URL Standard](https://url.spec.whatwg.org/) with full WPT (Web Platform Tests) coverage.
+WHATWG URL parsing, mutation, and URLSearchParams for [MoonBit](https://moonbitlang.com). Implements the [URL Standard](https://url.spec.whatwg.org/) with the vendored WPT (Web Platform Tests) data suites run in full.
 
 ## Key types
 
