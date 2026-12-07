@@ -8,6 +8,8 @@ WHATWG URL parsing, mutation, and URLSearchParams for [MoonBit](https://moonbitl
 | :--- | :--- |
 | `Url` | A parsed, validated URL; immutable — all setters return a new `Url` |
 | `UrlSearchParams` | Mutable key-value store for the query component |
+| `Host` | Typed host of a URL: domain, IPv4, IPv6 or opaque; read-only |
+| `Origin` | Typed origin of a URL: tuple or opaque; read-only, with `is_same_origin` |
 | `UrlParseError` | Raised on invalid input by `parse`, `join`, and the setter `set_href` |
 
 ## Quick start
@@ -149,9 +151,9 @@ pub impl ToJson for Url // href()
 | `password()` | `String` | Password (empty string if absent) |
 | `hostname()` | `String` | Host without port |
 | `host_str()` | `String` | Host with port if non-default |
-| `port()` | `Int?` | Typed port; `None` if absent or default |
+| `port()` | `Int32?` | Typed port; `None` if absent or default |
 | `port_str()` | `String` | Port as string; empty string if absent |
-| `port_or_known_default()` | `Int?` | Explicit port or scheme default (80/443/21) |
+| `port_or_known_default()` | `Int32?` | Explicit port or scheme default (80/443/21) |
 | `pathname()` | `String` | Path component |
 | `search()` | `String` | Query string with leading `?`; empty if absent |
 | `query()` | `String?` | Raw query without leading `?`; `None` if absent |
@@ -181,33 +183,6 @@ pub impl ToJson for Url // href()
 | `host()` | `Host?` | Typed host (see below); `None` when the URL has no host |
 | `domain()` | `String?` | Registered domain name; `None` for IPs and opaque hosts |
 | `make_relative(other: Url)` | `String?` | Relative path from `self` to `other`; `None` if different origins |
-
-`Host` is read-only: match on it, but it cannot be constructed.
-
-| Variant | Payload | Example |
-| :--- | :--- | :--- |
-| `Domain` | `String` | `https://example.com/`; also `Domain("")` for `file:///tmp/a` |
-| `Ipv4` | `UInt32` (the whole address) | `http://127.0.0.1/`, `http://0x7f.1/` and `http://2130706433/` all give `Ipv4(2130706433)` |
-| `Ipv6` | `Array[UInt32]` (eight 16-bit pieces) | `http://[2001:db8::1]/` |
-| `OpaqueHost` | `String` | `foo://exa%23mple/` |
-
-A file URL with an empty host returns `Some(Domain(""))`, while URLs without an authority such as `mailto:` return `None`. `Show` prints the debug form (for example `Ipv4(2130706433)`), not the serialized host; use `hostname()` for that.
-
-`Origin` is read-only like `Host`: match on it, but it cannot be constructed.
-
-| Variant | Payload | Example |
-| :--- | :--- | :--- |
-| `Tuple` | scheme `String`, `Host`, port `Int?` (`None` for the scheme default) | `https://example.com:8443/`; also `blob:https://example.com/uuid` |
-| `Opaque` | none | `file:///tmp/a`, `foo://example.com/`, `blob:` with an invalid inner URL |
-
-| Method | Returns | Description |
-| :--- | :--- | :--- |
-| `is_tuple()` | `Bool` | `true` for a tuple origin |
-| `ascii_serialization()` | `String` | Same as `Url::origin` for every URL the parser can produce; `"null"` for an opaque origin |
-| `unicode_serialization()` | `String` | Domain host shown in Unicode (`https://例え.jp`); falls back to the ASCII host when IDNA to-Unicode fails (for example an undecodable `xn--` label) |
-| `is_same_origin(other)` | `Bool` | `true` only for tuple origins with equal scheme, host and port |
-
-`Origin` has no `Eq`: two opaque origins are never the same origin, so `is_same_origin` is `false` for them, even against themselves (`o.is_same_origin(o)` is `false`). This is not reflexive, unlike the URL Standard, because an immutable value has no identity to compare.
 
 ```mbt check
 ///|
@@ -282,6 +257,85 @@ test {
   let url2 = url.set_pathname("/new").set_search("q=hello")
   assert_eq(url.href(), "https://example.com/old")
   assert_eq(url2.href(), "https://example.com/new?q=hello")
+}
+```
+
+---
+
+### `Host` type
+
+`Host` is read-only: match on it, but it cannot be constructed. Obtain one with `Url::host`.
+
+| Variant | Payload | Example |
+| :--- | :--- | :--- |
+| `Domain` | `String` | `https://example.com/`; also `Domain("")` for `file:///tmp/a` |
+| `Ipv4` | `UInt32` (the whole address) | `http://127.0.0.1/`, `http://0x7f.1/` and `http://2130706433/` all give `Ipv4(2130706433)` |
+| `Ipv6` | `Array[UInt32]` (eight 16-bit pieces) | `http://[2001:db8::1]/` |
+| `OpaqueHost` | `String` | `foo://exa%23mple/` |
+
+A file URL with an empty host returns `Some(Domain(""))`, while URLs without an authority such as `mailto:` return `None`. `Show` prints the debug form (for example `Ipv4(2130706433)`), not the serialized host; use `hostname()` for that.
+
+```mbt check
+///|
+test {
+  let kind = fn(input : String) -> String raise {
+    match @url.parse(input).host() {
+      Some(Domain("")) => "empty domain"
+      Some(Domain(name)) => "domain \{name}"
+      Some(Ipv4(_)) => "ipv4"
+      Some(Ipv6(_)) => "ipv6"
+      Some(OpaqueHost(name)) => "opaque \{name}"
+      None => "no host"
+    }
+  }
+  assert_eq(kind("https://example.com/"), "domain example.com")
+  assert_eq(kind("http://0x7f.1/"), "ipv4")
+  assert_eq(kind("http://[2001:db8::1]/"), "ipv6")
+  assert_eq(kind("foo://exa%23mple/"), "opaque exa%23mple")
+  assert_eq(kind("file:///tmp/a"), "empty domain")
+  assert_eq(kind("mailto:user@example.com"), "no host")
+}
+```
+
+---
+
+### `Origin` type
+
+`Origin` is read-only like `Host`: match on it, but it cannot be constructed. Obtain one with `Url::origin_value`.
+
+| Variant | Payload | Example |
+| :--- | :--- | :--- |
+| `Tuple` | scheme `String`, `Host`, port `Int32?` (`None` for the scheme default) | `https://example.com:8443/`; also `blob:https://example.com/uuid` |
+| `Opaque` | none | `file:///tmp/a`, `foo://example.com/`, `blob:` with an invalid inner URL |
+
+| Method | Returns | Description |
+| :--- | :--- | :--- |
+| `is_tuple()` | `Bool` | `true` for a tuple origin |
+| `ascii_serialization()` | `String` | Same as `Url::origin` for every URL the parser can produce; `"null"` for an opaque origin |
+| `unicode_serialization()` | `String` | Domain host shown in Unicode (`https://例え.jp`); falls back to the ASCII host when IDNA to-Unicode fails (for example an undecodable `xn--` label) |
+| `is_same_origin(other)` | `Bool` | `true` only for tuple origins with equal scheme, host and port |
+
+`Origin` has no `Eq`: two opaque origins are never the same origin, so `is_same_origin` is `false` for them, even against themselves (`o.is_same_origin(o)` is `false`). This is not reflexive, unlike the URL Standard, because an immutable value has no identity to compare.
+
+```mbt check
+///|
+test {
+  let a = @url.parse("https://example.com/a").origin_value()
+  let b = @url.parse("https://example.com:443/b?q=1").origin_value()
+  let c = @url.parse("https://example.com:8443/").origin_value()
+  let d = @url.parse("http://example.com/").origin_value()
+  assert_true(a.is_same_origin(b))
+  assert_false(a.is_same_origin(c))
+  assert_false(a.is_same_origin(d))
+
+  let file = @url.parse("file:///tmp/a").origin_value()
+  assert_false(file.is_tuple())
+  assert_false(file.is_same_origin(file))
+  assert_eq(file.ascii_serialization(), "null")
+
+  let idn = @url.parse("https://xn--r8jz45g.jp/").origin_value()
+  assert_eq(idn.ascii_serialization(), "https://xn--r8jz45g.jp")
+  assert_eq(idn.unicode_serialization(), "https://例え.jp")
 }
 ```
 
