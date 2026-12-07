@@ -455,6 +455,7 @@ pub fn UrlPattern::exec_init(
   self : UrlPattern,
   init : UrlPatternInit,
 ) -> UrlPatternResult? {
+  let original_input = init
   let init = apply_base_url(init, false) catch { _ => return None }
   let proto_raw = init.protocol.unwrap_or("")
   let proto_input = canonicalize_protocol_for_pattern(proto_raw) catch {
@@ -508,7 +509,7 @@ pub fn UrlPattern::exec_init(
   guard hash is Some(_) else { return None }
 
   Some({
-    inputs: [Init(init)],
+    inputs: [Init(original_input)],
     protocol,
     username,
     password,
