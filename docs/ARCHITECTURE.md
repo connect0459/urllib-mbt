@@ -43,3 +43,25 @@ Extracting these into a dedicated package (e.g. `chars` or `ascii`) was consider
 **Revisit trigger**: if a future package needs any of these functions without needing any percent-encoding function, extraction becomes worthwhile.
 
 Note: `string_to_chars` exists because MoonBit's `String` type does not currently expose a method that converts to `Array[Char]` for random-access iteration. It can be removed if the standard library adds such a method.
+
+## Decision: WHATWG-only scope
+
+**Status**: Accepted.
+
+**Decision**: The library implements the WHATWG URL Standard and the URL Pattern Standard only. It does not provide an RFC 3986 grammar, URI templates or data URLs.
+
+### Options evaluated
+
+| Option | Conformance oracle | Observable consequence | Verdict |
+| :--- | :--- | :--- | :--- |
+| Stay WHATWG-only | The WPT suite, already vendored and fully passing | None; `href` has a single definition | Chosen |
+| Grammar switch on the single `Url` type | WPT for one grammar; none comparable for the other | The same input yields different `href` values by grammar, so the type must carry the grammar in every accessor and setter | Rejected |
+| Separate RFC 3986 package sharing `internal/percent_encoding` and `internal/host` | Hand-built from the RFC's ABNF and its worked examples; cost is open-ended | Two types with different results for the same input, kept apart by the type system | Deferred |
+
+### Rationale
+
+- The two grammars disagree on observable results: default-port stripping, backslash handling, host spellings and dot-segment removal. Supporting both is a choice about what the library is, not an addition to it.
+- RFC 3986 has no test suite comparable to WPT. Claiming conformance would require building and maintaining the oracle first, which costs more than the implementation.
+- A grammar switch would put the disagreements inside one type and make every accessor and setter depend on a mode.
+
+**Revisit trigger**: a concrete user need for RFC 3986 results that cannot be met by the WHATWG `Url`, together with an agreed oracle. The separate-package option is then the starting point, because it keeps the WHATWG type unchanged. No implementation issue is opened.
