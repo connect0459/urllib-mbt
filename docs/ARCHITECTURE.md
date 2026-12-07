@@ -1,7 +1,5 @@
 # Architecture Overview
 
-This document gives agents and new contributors a fast, accurate picture of urllib. Update it as the codebase evolves.
-
 urllib is a MoonBit library that implements the WHATWG URL Standard and the URL Pattern Standard.
 
 ## 1. Project Structure
@@ -96,7 +94,8 @@ Not applicable at run time: the library holds no persistent state. Generated Uni
 
 ## 7. Security Considerations
 
-- **Untrusted input**: the library parses URLs and patterns from arbitrary strings. Conformance to the WHATWG algorithms, checked by the WPT suite, defines the expected handling.
+- **Untrusted input**: the library parses URLs and patterns from arbitrary strings.
+- **Intended handling**: follow the WHATWG algorithms; the WPT suite checks conformance.
 - **Authentication, authorization and encryption**: not applicable.
 - **Reporting**: see `SECURITY.md`.
 
