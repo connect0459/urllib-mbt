@@ -252,6 +252,22 @@ test {
 | :--- | :--- | :--- |
 | `search_params()` | `UrlSearchParams` | Snapshot of the query string as `UrlSearchParams` |
 | `query_pairs()` | `Iter[(String, String)]` | Iterator over decoded name-value pairs |
+| `with_search_params(params: UrlSearchParams)` | `Url` | Replace the query with the serialized `params`; empty `params` removes the query |
+
+`with_search_params` is a one-shot conversion, not a live link: edit the snapshot from `search_params()`, then write it back.
+
+```mbt check
+///|
+test "write edited search params back into a url" {
+  let url = @url.parse("https://example.com/p?a=1#f")
+  let params = url.search_params()
+  params.append("b", "x y")
+  assert_eq(
+    url.with_search_params(params).href(),
+    "https://example.com/p?a=1&b=x+y#f",
+  )
+}
+```
 
 #### File URL helper
 

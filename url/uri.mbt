@@ -97,6 +97,21 @@ pub fn Url::search_params(self : Url) -> UrlSearchParams {
 }
 
 ///|
+/// Returns a new URL whose query is the `application/x-www-form-urlencoded`
+/// serialization of `params`; an empty `params` removes the query.
+///
+/// This is an explicit one-shot conversion: later changes to `params` are not
+/// reflected in the returned URL.
+pub fn Url::with_search_params(self : Url, params : UrlSearchParams) -> Url {
+  let serialized = params.to_string()
+  if serialized.is_empty() {
+    { ..self, query: None, }
+  } else {
+    { ..self, query: Some(serialized), }
+  }
+}
+
+///|
 /// Returns the URL scheme without the trailing colon (e.g. `"https"`).
 pub fn Url::scheme(self : Url) -> String {
   self.scheme
