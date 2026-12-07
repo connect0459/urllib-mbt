@@ -113,6 +113,105 @@ pub fn Url::origin(self : Url) -> String {
 }
 
 ///|
+/// Returns the origin of this URL as a typed value.
+///
+/// `http`, `https`, `ws`, `wss` and `ftp` URLs have a tuple origin. A `blob:`
+/// URL has the origin of its inner `http` or `https` URL. Every other URL, and
+/// a `blob:` URL whose inner URL is invalid, has an opaque origin.
+///
+/// The returned `Origin` can be pattern matched but not constructed by
+/// callers. IPv6 pieces are copied, so mutating them does not affect the URL.
+///
+/// ### Example
+///
+/// ```mbt check
+/// test {
+///   let origin = @url.parse("https://例え.jp:8443/a").origin_value()
+///   inspect(origin.is_tuple(), content="true")
+///   inspect(origin.ascii_serialization(), content="https://xn--r8jz45g.jp:8443")
+///   inspect(origin.unicode_serialization(), content="https://例え.jp:8443")
+/// }
+/// ```
+pub fn Url::origin_value(self : Url) -> Origin {
+  if is_special_scheme(self.scheme) && self.scheme != "file" {
+    match self.host {
+      Some(h) => Tuple(self.scheme, h.copy(), self.port)
+      None => Opaque
+    }
+  } else if self.scheme == "blob" {
+    let inner = parse_with_base(self.pathname(), None) catch {
+      _ => return Opaque
+    }
+    if inner.scheme != "http" && inner.scheme != "https" {
+      Opaque
+    } else {
+      inner.origin_value()
+    }
+  } else {
+    Opaque
+  }
+}
+
+///|
+/// Returns `true` when this origin is a tuple origin of scheme, host and port.
+pub fn Origin::is_tuple(self : Origin) -> Bool {
+  self is Tuple(_, _, _)
+}
+
+///|
+/// Returns the ASCII serialization, or `"null"` for an opaque origin.
+///
+/// For every URL the parser can produce, this equals `Url::origin`.
+pub fn Origin::ascii_serialization(self : Origin) -> String {
+  self.serialize(@host.serialize_host)
+}
+
+///|
+/// Returns the Unicode serialization, or `"null"` for an opaque origin.
+///
+/// A domain host is converted with IDNA to-Unicode; when the conversion fails,
+/// the ASCII form of the host is kept.
+pub fn Origin::unicode_serialization(self : Origin) -> String {
+  self.serialize(fn(host) {
+    match host {
+      Domain(name) => @idna.domain_to_unicode(name) catch { _ => name }
+      other => @host.serialize_host(other)
+    }
+  })
+}
+
+///|
+fn Origin::serialize(self : Origin, host_text : (Host) -> String) -> String {
+  match self {
+    Opaque => "null"
+    Tuple(scheme, host, port) => {
+      let buf = StringBuilder()
+      buf.write_string(scheme)
+      buf.write_string("://")
+      buf.write_string(host_text(host))
+      write_port(buf, port)
+      buf.to_string()
+    }
+  }
+}
+
+///|
+/// Returns `true` when both origins are tuple origins with the same scheme,
+/// host and port.
+///
+/// Two opaque origins are never the same origin, so this returns `false` for
+/// any opaque origin, even when comparing an origin with itself
+/// (`o.is_same_origin(o)` is `false`). This differs from the URL Standard,
+/// where an opaque origin is the same origin as itself, because an immutable
+/// value has no identity to compare.
+pub fn Origin::is_same_origin(self : Origin, other : Origin) -> Bool {
+  match (self, other) {
+    (Tuple(s1, h1, p1), Tuple(s2, h2, p2)) => s1 == s2 && h1 == h2 && p1 == p2
+    _ => false
+  }
+}
+
+///|
 /// Returns the scheme followed by a colon (e.g. `"https:"`).
 pub fn Url::protocol(self : Url) -> String {
   self.scheme + ":"

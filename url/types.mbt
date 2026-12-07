@@ -39,6 +39,21 @@ pub impl Show for UrlParseError with fn output(self, logger) {
 pub extend UrlParseError with Show::{to_string, output}
 
 ///|
+/// The origin of a URL: a tuple of scheme, host and port, or an opaque origin.
+///
+/// It can be pattern matched but not constructed by callers; obtain it with
+/// `Url::origin_value`. It has no `Eq` because two opaque origins are never
+/// equal; use `Origin::is_same_origin` for tuple origins.
+#derive(Debug)
+pub enum Origin {
+  Opaque
+  Tuple(String, Host, Int32?)
+}
+
+///|
+pub extend Origin with @moonbitlang/core/debug.Debug::{to_repr}
+
+///|
 /// An immutable parsed URL. All setter methods return a new `Url` value
 /// rather than modifying this one.
 #derive(Eq, Debug)

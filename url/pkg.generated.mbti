@@ -35,6 +35,17 @@ pub fn UrlParseError::to_string(Self) -> String
 pub impl Show for UrlParseError
 
 // Types and methods
+#derive(@debug.Debug)
+pub enum Origin {
+  Opaque
+  Tuple(String, @host.Host, Int32?)
+}
+pub fn Origin::ascii_serialization(Self) -> String
+pub fn Origin::is_same_origin(Self, Self) -> Bool
+pub fn Origin::is_tuple(Self) -> Bool
+pub fn Origin::to_repr(Self) -> @debug.Repr
+pub fn Origin::unicode_serialization(Self) -> String
+
 #derive(Eq, @debug.Debug)
 pub struct Url {
   // private fields
@@ -60,6 +71,7 @@ pub fn Url::join(Self, String) -> Self raise UrlParseError
 pub fn Url::make_relative(Self, Self) -> String?
 pub fn Url::not_equal(Self, Self) -> Bool
 pub fn Url::origin(Self) -> String
+pub fn Url::origin_value(Self) -> Origin
 pub fn Url::output(Self, &Logger) -> Unit
 pub fn Url::password(Self) -> String
 pub fn Url::path_segments(Self) -> Iter[String]?
