@@ -6,7 +6,7 @@
 
 A WHATWG-compliant URL parsing library for [MoonBit](https://moonbitlang.com).
 
-Implements the [URL Standard](https://url.spec.whatwg.org/) and [URL Pattern Standard](https://urlpattern.spec.whatwg.org/) with full WPT (Web Platform Tests) coverage.
+Implements the [URL Standard](https://url.spec.whatwg.org/) and [URL Pattern Standard](https://urlpattern.spec.whatwg.org/) with the vendored WPT (Web Platform Tests) data suites run in full.
 
 ## Packages
 
@@ -116,7 +116,12 @@ test {
 
 ## Compliance
 
-Full [Web Platform Tests (WPT)](https://github.com/web-platform-tests/wpt) coverage for the URL and URLPattern standards.
+Every case in the vendored [Web Platform Tests (WPT)](https://github.com/web-platform-tests/wpt) data files for the URL and URLPattern standards is run, with these exceptions, each pinned by an explicit assertion in the test suite:
+
+- Four `urlpatterntestdata.json` cases that use the `v`-flag set operations `[a-z--a]` and `[\d&&[0-1]]` are rejected, because the MoonBit core regular-expression engine does not support them.
+- Three `urlpatterntestdata.json` cases pass a `URLPattern` constructor or `exec` argument combination (an init dictionary together with a base URL) that the typed API cannot express.
+- `urlsearchparams-*` and the lone-surrogate setter cases live in JavaScript files rather than data files, so they are hand-ported and do not follow upstream changes automatically.
+- WPT files that depend on a DOM or a browser (`a-element*`, `idlharness`, `javascript-urls`) and non-UTF-8 percent-encoding are out of scope.
 
 ## Documentation
 
