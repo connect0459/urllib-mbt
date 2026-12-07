@@ -26,10 +26,14 @@ pub enum Host {
   Ipv6(Array[UInt32])
   OpaqueHost(String)
 }
+pub fn Host::copy(Self) -> Self
 pub fn Host::empty_domain() -> Self
 pub fn Host::equal(Self, Self) -> Bool
 pub fn Host::not_equal(Self, Self) -> Bool
+pub fn Host::output(Self, &Logger) -> Unit
 pub fn Host::to_repr(Self) -> @debug.Repr
+pub fn Host::to_string(Self) -> String
+pub impl Show for Host
 
 // Type aliases
 

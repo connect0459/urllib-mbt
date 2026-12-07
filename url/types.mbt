@@ -1,5 +1,5 @@
 ///|
-using @host {type Host}
+pub using @host {type Host}
 
 ///|
 /// The path of a parsed URL: either an ordered list of decoded path segments

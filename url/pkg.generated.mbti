@@ -2,6 +2,7 @@
 package "connect0459/urllib/url"
 
 import {
+  "connect0459/urllib/internal/host",
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
 }
@@ -50,6 +51,7 @@ pub fn Url::has_opaque_path(Self) -> Bool
 pub fn Url::has_port(Self) -> Bool
 pub fn Url::has_query(Self) -> Bool
 pub fn Url::hash(Self) -> String
+pub fn Url::host(Self) -> @host.Host?
 pub fn Url::host_str(Self) -> String
 pub fn Url::hostname(Self) -> String
 pub fn Url::href(Self) -> String
@@ -120,5 +122,6 @@ pub fn UrlSearchParams::values(Self) -> Iter[String]
 pub impl Show for UrlSearchParams
 
 // Type aliases
+pub using @host {type Host}
 
 // Traits

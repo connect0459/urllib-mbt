@@ -177,8 +177,20 @@ pub impl ToJson for Url // href()
 
 | Method | Returns | Description |
 | :--- | :--- | :--- |
+| `host()` | `Host?` | Typed host (see below); `None` when the URL has no host |
 | `domain()` | `String?` | Registered domain name; `None` for IPs and opaque hosts |
 | `make_relative(other: Url)` | `String?` | Relative path from `self` to `other`; `None` if different origins |
+
+`Host` is read-only: match on it, but it cannot be constructed.
+
+| Variant | Payload | Example |
+| :--- | :--- | :--- |
+| `Domain` | `String` | `https://example.com/`; also `Domain("")` for `file:///tmp/a` |
+| `Ipv4` | `UInt32` (the whole address) | `http://127.0.0.1/`, `http://0x7f.1/` and `http://2130706433/` all give `Ipv4(2130706433)` |
+| `Ipv6` | `Array[UInt32]` (eight 16-bit pieces) | `http://[2001:db8::1]/` |
+| `OpaqueHost` | `String` | `foo://exa%23mple/` |
+
+A file URL with an empty host returns `Some(Domain(""))`, while URLs without an authority such as `mailto:` return `None`. `Show` prints the debug form (for example `Ipv4(2130706433)`), not the serialized host; use `hostname()` for that.
 
 ```mbt check
 ///|
