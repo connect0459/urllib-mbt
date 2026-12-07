@@ -115,7 +115,6 @@ test "IdnaTestV2 loader reads the vendored Unicode 18.0.0 file" {
 
 ///|
 enum IdnaDisagreement {
-  BidiRuleNotImplemented
   TrailingRootDotAccepted
   Unexplained
 }
@@ -144,20 +143,15 @@ fn classify_idna_disagreement(
   actual : String,
 ) -> IdnaDisagreement {
   let codes = idna_status_codes(status)
-  let mut bidi = false
   let mut root_dot = false
   for code in codes {
-    if code.has_prefix("B") {
-      bidi = true
-    } else if code == "A4_2" && accepts_single_trailing_root_dot(actual) {
+    if code == "A4_2" && accepts_single_trailing_root_dot(actual) {
       root_dot = true
     } else {
       return Unexplained
     }
   }
-  if bidi {
-    BidiRuleNotImplemented
-  } else if root_dot {
+  if root_dot {
     TrailingRootDotAccepted
   } else {
     Unexplained
@@ -166,15 +160,11 @@ fn classify_idna_disagreement(
 
 ///|
 test "a disagreement is explained only when every status code is a documented difference" {
-  assert_true(
-    classify_idna_disagreement("[B1, B6]", "a.b") is BidiRuleNotImplemented,
-  )
+  assert_true(classify_idna_disagreement("[B1, B6]", "a.b") is Unexplained)
   assert_true(
     classify_idna_disagreement("[A4_2]", "a.b.") is TrailingRootDotAccepted,
   )
-  assert_true(
-    classify_idna_disagreement("[B1, A4_2]", "a.b.") is BidiRuleNotImplemented,
-  )
+  assert_true(classify_idna_disagreement("[B1, A4_2]", "a.b.") is Unexplained)
   assert_true(classify_idna_disagreement("[B1, V3]", "a.b") is Unexplained)
   assert_true(classify_idna_disagreement("[A4_2]", "a.b") is Unexplained)
   assert_true(classify_idna_disagreement("[A4_2]", "a.b..") is Unexplained)
@@ -185,7 +175,6 @@ test "a disagreement is explained only when every status code is a documented di
 test "strict domain_to_ascii agrees with IdnaTestV2 except for documented differences" {
   let (cases, _) = load_idna_test_v2_cases()
   let unexplained : Array[String] = []
-  let mut bidi = 0
   let mut root_dot = 0
   for c in cases {
     let actual = @url.domain_to_ascii(c.source, strict=true)
@@ -194,7 +183,6 @@ test "strict domain_to_ascii agrees with IdnaTestV2 except for documented differ
       continue
     }
     match classify_idna_disagreement(c.status, actual) {
-      BidiRuleNotImplemented => bidi += 1
       TrailingRootDotAccepted => root_dot += 1
       Unexplained =>
         unexplained.push(
@@ -206,6 +194,5 @@ test "strict domain_to_ascii agrees with IdnaTestV2 except for documented differ
     println(line)
   }
   assert_eq(unexplained.length(), 0)
-  assert_true(bidi > 0)
   assert_true(root_dot > 0)
 }

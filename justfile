@@ -9,6 +9,7 @@ setup:
 #        just fetch-unicode-data 18.0.0
 fetch-unicode-data version='18.0.0':
     curl -fsSL -o /tmp/DerivedGeneralCategory.txt https://www.unicode.org/Public/{{version}}/ucd/extracted/DerivedGeneralCategory.txt
+    curl -fsSL -o /tmp/DerivedBidiClass.txt https://www.unicode.org/Public/{{version}}/ucd/extracted/DerivedBidiClass.txt
     curl -fsSL -o /tmp/IdnaMappingTable.txt https://www.unicode.org/Public/{{version}}/idna/IdnaMappingTable.txt
 
 # Vendor the Unicode IdnaTestV2.txt used as the strict-mode oracle
@@ -23,6 +24,12 @@ vendor-idna-test-v2 version='18.0.0':
 #        just gen-combining-mark /path/to/DerivedGeneralCategory.txt
 gen-combining-mark input='/tmp/DerivedGeneralCategory.txt':
     python3 tools/gen_combining_mark.py {{input}}
+
+# Regenerate Bidi_Class table from DerivedBidiClass.txt
+# Usage: just gen-bidi-class                         (reads /tmp/DerivedBidiClass.txt)
+#        just gen-bidi-class /path/to/DerivedBidiClass.txt
+gen-bidi-class input='/tmp/DerivedBidiClass.txt':
+    python3 tools/gen_bidi_class.py {{input}}
 
 # Regenerate IDNA mapping tables from IdnaMappingTable.txt
 # Usage: just gen-idna                         (reads /tmp/IdnaMappingTable.txt)
