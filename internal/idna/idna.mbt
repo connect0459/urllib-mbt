@@ -159,34 +159,6 @@ fn validate_contextj(cps : Array[Int32]) -> Unit raise IdnaParseError {
 }
 
 ///|
-fn validate_bidi(cps : Array[Int32]) -> Unit raise IdnaParseError {
-  let mut has_rtl = false
-  let mut has_ltr = false
-  for cp in cps {
-    if is_combining_mark_table(cp) {
-      continue
-    }
-    if (cp >= 0x0590 && cp <= 0x05FF) || (cp >= 0x0700 && cp <= 0x074F) {
-      has_rtl = true
-    } else if is_arabic_script(cp) && !is_arabic_nonjoining(cp) {
-      has_rtl = true
-    } else if (cp >= 0x41 && cp <= 0x5A) ||
-      (cp >= 0x61 && cp <= 0x7A) ||
-      (cp >= 0x0370 && cp <= 0x03FF) ||
-      (cp >= 0x0400 && cp <= 0x04FF) ||
-      (cp >= 0x10A0 && cp <= 0x10FF) ||
-      (cp >= 0x2D00 && cp <= 0x2D2F) ||
-      (cp >= 0x3040 && cp <= 0x9FFF) ||
-      (cp >= 0xAC00 && cp <= 0xD7A3) {
-      has_ltr = true
-    }
-  }
-  if has_rtl && has_ltr {
-    raise IdnaParseError("BIDI violation: label mixes RTL and LTR scripts")
-  }
-}
-
-///|
 fn hangul_compose(l : Int32, v : Int32) -> Int32 {
   let s_base = 0xAC00
   let l_base = 0x1100
@@ -382,6 +354,7 @@ pub fn domain_to_ascii(
   let labels = @pe.split_on_char(mapped, '.')
   let domain_is_ascii = mapped.iter().all(fn(c) { c.to_int() <= 0x7F })
   let out = StringBuilder()
+  let bidi_labels : Array[Array[Int32]] = []
   for i, label in labels {
     if i > 0 {
       out.write_char('.')
@@ -420,7 +393,7 @@ pub fn domain_to_ascii(
         }
       }
       validate_contextj(cps)
-      validate_bidi(cps)
+      bidi_labels.push(cps)
       let encoded = punycode_encode(cps)
       out.write_string("xn--")
       out.write_string(encoded)
@@ -473,17 +446,21 @@ pub fn domain_to_ascii(
           }
         }
         validate_contextj(decoded)
-        validate_bidi(decoded)
-      } else if strict {
+        bidi_labels.push(decoded)
+      } else {
         let cps = label.to_array().map(fn(c) { c.to_int() })
-        check_hyphens(cps)
-        if cps.any(is_non_ldh_ascii) {
-          raise IdnaParseError("label has STD3-disallowed code point")
+        if strict {
+          check_hyphens(cps)
+          if cps.any(is_non_ldh_ascii) {
+            raise IdnaParseError("label has STD3-disallowed code point")
+          }
         }
+        bidi_labels.push(cps)
       }
       out.write_string(label)
     }
   }
+  validate_bidi_domain(bidi_labels)
   let result = out.to_string()
   if result.is_empty() {
     raise IdnaParseError("empty domain")
