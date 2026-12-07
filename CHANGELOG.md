@@ -22,6 +22,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-07
+
+### Added
+
+- `url`: add `Host` (re-exported from `internal/host`) and `Url::host`, which returns the host as a domain, IPv4, IPv6, opaque or empty value rather than a string (#134)
+- `url`: add the `Origin` type and `Url::origin_value`, which tell a tuple origin from an opaque one and offer `is_same_origin`, `ascii_serialization` and `unicode_serialization` (#135)
+- `url`: add the path segment editors `Url::with_pushed_path_segment`, `Url::with_extended_path_segments`, `Url::with_popped_path_segment` and `Url::with_cleared_path_segments`; each returns a new `Url`, leaves an opaque-path URL unchanged, and percent-encodes a pushed segment so that `/`, `?`, `#` and `%` stay in one segment and dot segments never navigate (#137)
+- `url`: add `Url::with_search_params`, which replaces the query with the serialized `UrlSearchParams` and removes it when the params are empty (#139)
+
+### Changed
+
+- **behavior**: `url`: `domain_to_ascii` with `strict` applies the full RFC 5893 Bidi rule instead of an approximation, so labels that broke the rule and were accepted before are now rejected (#131, #132)
+
+### Fixed
+
+- **behavior**: `urlpattern`: `UrlPattern::exec_init` reports the `UrlPatternInit` the caller passed as the result input, instead of the one filled in from the base URL, as the URL Pattern Standard specifies (#145)
+
+### Miscellaneous
+
+- **test**: run every `urlpatterntestdata` case with WPT's default-filling rules, run the previously vendored `IdnaTestV2-removed.json` and `urltestdata-javascript-only.json`, port the lone-surrogate setter cases, and fail when a setter fixture cannot be parsed (#145)
+- **chore**: add `just gen-bidi-class` and `tools/gen_bidi_class.py`, which generate the Bidi_Class table used by `domain_to_ascii` from `DerivedBidiClass.txt` (#131)
+- **chore**: update the WPT submodule pin to 4fb49f2 and the `moonbitlang/skills` pin to cc5435c (#130, #133)
+- **docs**: document `Host`, `Origin` and immutable `Url` editing in the READMEs, state which WPT cases are not run, record the WHATWG-only grammar scope as an architecture decision, restructure `ARCHITECTURE.md` to the architecture.md template, and freeze the todo document as a completion log (#136, #140, #141, #142, #143, #145)
+
 ## [0.6.1] - 2026-12-01
 
 ### Fixed
@@ -281,7 +305,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-[Unreleased]: <https://github.com/connect0459/urllib-mbt/compare/v0.6.1...HEAD>
+[Unreleased]: <https://github.com/connect0459/urllib-mbt/compare/v0.7.0...HEAD>
+[0.7.0]: <https://github.com/connect0459/urllib-mbt/compare/v0.6.1...v0.7.0>
 [0.6.1]: <https://github.com/connect0459/urllib-mbt/compare/v0.6.0...v0.6.1>
 [0.6.0]: <https://github.com/connect0459/urllib-mbt/compare/v0.5.1...v0.6.0>
 [0.5.1]: <https://github.com/connect0459/urllib-mbt/compare/v0.5.0...v0.5.1>
