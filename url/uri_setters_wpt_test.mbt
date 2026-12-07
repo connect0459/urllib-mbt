@@ -88,7 +88,9 @@ test "WPT setter cases: protocol" {
   let failed = Ref::Ref(0)
   for item in cases {
     let (href, new_value, expected_fields) = item
-    let url = @url.parse(href) catch { _ => continue }
+    let url = @url.parse(href) catch {
+      err => fail("WPT setter fixture href failed to parse: \{err}")
+    }
     let result = url.set_protocol(new_value)
     check_setter_fields(
       "set_protocol", href, new_value, result, expected_fields, passed, failed,
@@ -110,7 +112,9 @@ test "WPT setter cases: username" {
   let failed = Ref::Ref(0)
   for item in cases {
     let (href, new_value, expected_fields) = item
-    let url = @url.parse(href) catch { _ => continue }
+    let url = @url.parse(href) catch {
+      err => fail("WPT setter fixture href failed to parse: \{err}")
+    }
     let result = url.set_username(new_value)
     check_setter_fields(
       "set_username", href, new_value, result, expected_fields, passed, failed,
@@ -132,7 +136,9 @@ test "WPT setter cases: password" {
   let failed = Ref::Ref(0)
   for item in cases {
     let (href, new_value, expected_fields) = item
-    let url = @url.parse(href) catch { _ => continue }
+    let url = @url.parse(href) catch {
+      err => fail("WPT setter fixture href failed to parse: \{err}")
+    }
     let result = url.set_password(new_value)
     check_setter_fields(
       "set_password", href, new_value, result, expected_fields, passed, failed,
@@ -154,7 +160,9 @@ test "WPT setter cases: host" {
   let failed = Ref::Ref(0)
   for item in cases {
     let (href, new_value, expected_fields) = item
-    let url = @url.parse(href) catch { _ => continue }
+    let url = @url.parse(href) catch {
+      err => fail("WPT setter fixture href failed to parse: \{err}")
+    }
     let result = url.set_host(new_value)
     check_setter_fields(
       "set_host", href, new_value, result, expected_fields, passed, failed,
@@ -174,7 +182,9 @@ test "WPT setter cases: hostname" {
   let failed = Ref::Ref(0)
   for item in cases {
     let (href, new_value, expected_fields) = item
-    let url = @url.parse(href) catch { _ => continue }
+    let url = @url.parse(href) catch {
+      err => fail("WPT setter fixture href failed to parse: \{err}")
+    }
     let result = url.set_hostname(new_value)
     check_setter_fields(
       "set_hostname", href, new_value, result, expected_fields, passed, failed,
@@ -196,7 +206,9 @@ test "WPT setter cases: port" {
   let failed = Ref::Ref(0)
   for item in cases {
     let (href, new_value, expected_fields) = item
-    let url = @url.parse(href) catch { _ => continue }
+    let url = @url.parse(href) catch {
+      err => fail("WPT setter fixture href failed to parse: \{err}")
+    }
     let result = url.set_port(new_value)
     check_setter_fields(
       "set_port", href, new_value, result, expected_fields, passed, failed,
@@ -216,7 +228,9 @@ test "WPT setter cases: pathname" {
   let failed = Ref::Ref(0)
   for item in cases {
     let (href, new_value, expected_fields) = item
-    let url = @url.parse(href) catch { _ => continue }
+    let url = @url.parse(href) catch {
+      err => fail("WPT setter fixture href failed to parse: \{err}")
+    }
     let result = url.set_pathname(new_value)
     check_setter_fields(
       "set_pathname", href, new_value, result, expected_fields, passed, failed,
@@ -238,7 +252,9 @@ test "WPT setter cases: search" {
   let failed = Ref::Ref(0)
   for item in cases {
     let (href, new_value, expected_fields) = item
-    let url = @url.parse(href) catch { _ => continue }
+    let url = @url.parse(href) catch {
+      err => fail("WPT setter fixture href failed to parse: \{err}")
+    }
     let result = url.set_search(new_value)
     check_setter_fields(
       "set_search", href, new_value, result, expected_fields, passed, failed,
@@ -258,7 +274,9 @@ test "WPT setter cases: hash" {
   let failed = Ref::Ref(0)
   for item in cases {
     let (href, new_value, expected_fields) = item
-    let url = @url.parse(href) catch { _ => continue }
+    let url = @url.parse(href) catch {
+      err => fail("WPT setter fixture href failed to parse: \{err}")
+    }
     let result = url.set_hash(new_value)
     check_setter_fields(
       "set_hash", href, new_value, result, expected_fields, passed, failed,
@@ -278,8 +296,12 @@ test "WPT setter cases: href" {
   let failed = Ref::Ref(0)
   for item in cases {
     let (href, new_value, expected_fields) = item
-    let url = @url.parse(href) catch { _ => continue }
-    let result = url.set_href(new_value) catch { _ => continue }
+    let url = @url.parse(href) catch {
+      err => fail("WPT setter fixture href failed to parse: \{err}")
+    }
+    let result = url.set_href(new_value) catch {
+      err => fail("WPT setter href value failed to parse: \{err}")
+    }
     check_setter_fields(
       "set_href", href, new_value, result, expected_fields, passed, failed,
     )
