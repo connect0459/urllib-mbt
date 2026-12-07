@@ -376,10 +376,7 @@ pub fn domain_to_ascii(
       }
       let cps = nfc_compose(cps)
       if strict {
-        check_hyphens(cps)
-        if cps.any(is_non_ldh_ascii) {
-          raise IdnaParseError("label has STD3-disallowed code point")
-        }
+        check_strict_label(cps, "label")
       }
       if label.has_prefix("xn--") {
         raise IdnaParseError("invalid ACE label: non-ASCII in xn-- label")
@@ -438,22 +435,14 @@ pub fn domain_to_ascii(
           }
         }
         if strict {
-          check_hyphens(decoded)
-          if decoded.any(is_non_ldh_ascii) {
-            raise IdnaParseError(
-              "decoded ACE label has STD3-disallowed code point",
-            )
-          }
+          check_strict_label(decoded, "decoded ACE label")
         }
         validate_contextj(decoded)
         bidi_labels.push(decoded)
       } else {
         let cps = label.to_array().map(fn(c) { c.to_int() })
         if strict {
-          check_hyphens(cps)
-          if cps.any(is_non_ldh_ascii) {
-            raise IdnaParseError("label has STD3-disallowed code point")
-          }
+          check_strict_label(cps, "label")
         }
         bidi_labels.push(cps)
       }
@@ -479,6 +468,17 @@ fn is_non_ldh_ascii(cp : Int32) -> Bool {
   (cp >= 0x30 && cp <= 0x39) ||
   cp == 0x2D ||
   cp == 0x2E)
+}
+
+///|
+fn check_strict_label(
+  cps : Array[Int32],
+  subject : String,
+) -> Unit raise IdnaParseError {
+  check_hyphens(cps)
+  if cps.any(is_non_ldh_ascii) {
+    raise IdnaParseError("\{subject} has STD3-disallowed code point")
+  }
 }
 
 ///|
