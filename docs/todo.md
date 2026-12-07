@@ -1,36 +1,26 @@
-# todo - uri
+# todo - urllib
 
-Current state: **611/611 WPT success cases pass (100%)**  
-URLPattern: **384/384 tests pass (0 failed, 3 skipped). 65/65 string pattern constructor cases pass.**  
-WPT URLPattern hasRegExpGroups: **10/10 test assertions pass.**  
-WPT URLPattern generate: **19/19 cases pass.**  
-WPT URLPattern compareComponent: **100/100 assertions pass (25 entries × 4 assertions).**  
-Coverage: **589 unit tests pass. 9 uncovered lines in 4 files (all verified unreachable).**
-
----
-
-## Infrastructure
-
-- [x] **`src/` layout migration** — added `"source": "src"` to `moon.mod.json`; moved all source files under `src/`. Public module name `connect0459/moon_uri`.
-- [x] **Module rename `moon_uri` → `uri`** — renamed to `connect0459/uri`; updated all source file names, test aliases, and `.mbti` interface files.
+Completion log up to v0.6.1. Counts in the entries below were recorded when each item was completed and are not kept current; run `moon test` for the current results.
 
 ---
 
 ## Package architecture
 
-- [x] **Extract `src/idna/` sub-package** — IDNA tables, Punycode, and domain-to-ASCII helpers; no external deps.
-- [x] **Extract `src/percent_encoding/` sub-package** — percent-encode/decode utilities; no external deps.
-  - `percent_encoding_wpt_test.mbt` stays in `src/` to avoid circular dependency with `@uri.parse`
-- [x] **Extract `src/host/` sub-package** — `Host` type, IPv4/IPv6 parsers, forbidden-char checks; deps: `@idna`, `@pe`.
-  - `Host::empty_domain()` factory function added — MoonBit external enum constructors are pattern-match-only
-  - `src/types.mbt` re-exports via `pub type Host = @host.Host`
+The module is `connect0459/urllib`. Packages live in the repository root; `internal/` packages are not importable outside the module. See [ARCHITECTURE.md](ARCHITECTURE.md) for the rationale.
 
 ```text
-connect0459/uri/idna              — IDNA (no deps)
-connect0459/uri/percent_encoding  — percent encode/decode (no deps)
-connect0459/uri/host              — Host type + parsing/serialization (deps: @idna, @pe)
-connect0459/uri                   — URL parser/API (deps: @host, @pe)
+connect0459/urllib/internal/percent_encoding  — percent encode/decode (no deps)
+connect0459/urllib/internal/idna              — IDNA (deps: @pe)
+connect0459/urllib/internal/host              — Host type + parsing/serialization (deps: @idna, @pe)
+connect0459/urllib/url                        — URL parser/API (deps: @idna, @pe, @host)
+connect0459/urllib/urlpattern                 — URL Pattern API (deps: @url, @host, @pe)
 ```
+
+- [x] **`internal/percent_encoding`** — percent-encode/decode utilities; no external deps.
+- [x] **`internal/idna`** — IDNA tables, Punycode, and domain-to-ASCII helpers.
+- [x] **`internal/host`** — `Host` type, IPv4/IPv6 parsers, forbidden-char checks.
+  - `Host::empty_domain()` factory function added — MoonBit external enum constructors are pattern-match-only
+  - `url/types.mbt` re-exports via `pub type Host = @host.Host`
 
 ---
 
@@ -87,7 +77,7 @@ connect0459/uri                   — URL parser/API (deps: @host, @pe)
 
 ## URLPattern
 
-- [x] **URL Pattern API** — `src/urlpattern/` sub-package; WPT runner: 384/384 (0 failed, 3 skipped); 65/65 string pattern constructor cases
+- [x] **URL Pattern API** — `urlpattern` sub-package; WPT runner: 384/384 (0 failed, 3 skipped); 65/65 string pattern constructor cases
   - optional groups with prefix/suffix use outer capturing `(prefix value suffix)?` and strip prefix/suffix in `match_component` — MoonBit regex does not backtrack inside `(?:prefix(.*)suffix)?`
   - default port stripping for special-scheme protocols in `from_init`
   - `None→""` in `exec_init`: all components always matched; fixed-value patterns reject absent inputs
