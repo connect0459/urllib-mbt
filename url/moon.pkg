@@ -11,4 +11,5 @@ import {
   "moonbitlang/core/bench",
   "moonbitlang/quickcheck",
   "moonbitlang/quickcheck/modifiers" @qcmod,
+  "moonbitlang/core/quickcheck" @cq,
 } for "test"
