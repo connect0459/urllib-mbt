@@ -108,6 +108,20 @@ connect0459/urllib/urlpattern                 — URL Pattern API (deps: @url, @
 
 ---
 
+## Property-based testing
+
+Rollout plan for property-based tests (PBT) across the `url` package. The first version of `url_prop_test.mbt` drew inputs from `ASCIIString`; measured at 1/100 parseable, so about 99% of its runs took the `None => true` branch and verified nothing.
+
+- [x] **Structured URL generator** (`url/url_gen_test.mbt`) — composes scheme, userinfo, host (domains, IPv4 in decimal/hex/octal forms, IPv6, Unicode labels), port, path, query and fragment; `file` URLs omit userinfo and port
+- [x] **Valid-input gate** (`url/url_gen_prop_test.mbt`) — fails when fewer than 98% of generated URLs parse, so generator regressions cannot silently turn properties vacuous
+- [x] **Structured properties** (`url/url_structured_prop_test.mbt`) — href round trip, component preservation, `set_href` identity, origin consistency, default-port omission, setter output re-parses, search-params cycle
+  - A deliberately mutated default port (443 -> 444) is caught by the default-port property
+- [ ] Migrate the remaining `ASCIIString` properties in `url_prop_test.mbt` to the structured generator, keeping `ASCIIString` only for no-panic checks
+- [ ] Extend the generator to relative references with a base URL (`parse_with_base`)
+- [ ] Extend to `urlpattern` (pattern round trip and match-implies-reconstruct)
+
+---
+
 ## Out-of-scope WPT files
 
 | File | Reason |
