@@ -10,7 +10,7 @@ license = "Apache-2.0"
 
 keywords = [ "url", "whatwg", "urlpattern" ]
 
-description = "WHATWG-compliant URL and URLPattern library for MoonBit"
+description = "A WHATWG-compliant URL and URLPattern library for MoonBit"
 
 import {
   "moonbitlang/x@0.5.9",
