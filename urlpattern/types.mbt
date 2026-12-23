@@ -3,16 +3,16 @@
 /// Each field is a pattern string for the corresponding URL component;
 /// `None` means "use the wildcard default".
 #derive(Debug)
-pub struct UrlPatternInit {
-  priv protocol : String?
-  priv username : String?
-  priv password : String?
-  priv hostname : String?
-  priv port : String?
-  priv pathname : String?
-  priv search : String?
-  priv hash : String?
-  priv base_url : String?
+struct UrlPatternInit {
+  protocol : String?
+  username : String?
+  password : String?
+  hostname : String?
+  port : String?
+  pathname : String?
+  search : String?
+  hash : String?
+  base_url : String?
 }
 
 ///|
@@ -61,9 +61,9 @@ pub extend UrlPatternInput with @moonbitlang/core/debug.Debug::{to_repr}
 /// Match result for a single URL component: the matched input string and a
 /// map of named capture group names to their matched values.
 #derive(Debug)
-pub struct UrlPatternComponentResult {
-  priv input : String
-  priv groups : Map[String, String?]
+struct UrlPatternComponentResult {
+  input : String
+  groups : Map[String, String?]
 }
 
 ///|
@@ -91,16 +91,16 @@ pub fn UrlPatternComponentResult::groups(
 /// Aggregate match result returned by `exec_url` and `exec_init`, containing
 /// per-component results for every URL component.
 #derive(Debug)
-pub struct UrlPatternResult {
-  priv inputs : Array[UrlPatternInput]
-  priv protocol : UrlPatternComponentResult?
-  priv username : UrlPatternComponentResult?
-  priv password : UrlPatternComponentResult?
-  priv hostname : UrlPatternComponentResult?
-  priv port : UrlPatternComponentResult?
-  priv pathname : UrlPatternComponentResult?
-  priv search : UrlPatternComponentResult?
-  priv hash : UrlPatternComponentResult?
+struct UrlPatternResult {
+  inputs : Array[UrlPatternInput]
+  protocol : UrlPatternComponentResult?
+  username : UrlPatternComponentResult?
+  password : UrlPatternComponentResult?
+  hostname : UrlPatternComponentResult?
+  port : UrlPatternComponentResult?
+  pathname : UrlPatternComponentResult?
+  search : UrlPatternComponentResult?
+  hash : UrlPatternComponentResult?
 }
 
 ///|
@@ -229,13 +229,13 @@ priv struct CompiledComponent {
 
 ///|
 /// A compiled WHATWG URL pattern that matches and extracts named groups from URLs.
-pub struct UrlPattern {
-  priv protocol : CompiledComponent
-  priv username : CompiledComponent
-  priv password : CompiledComponent
-  priv hostname : CompiledComponent
-  priv port : CompiledComponent
-  priv pathname : CompiledComponent
-  priv search : CompiledComponent
-  priv hash : CompiledComponent
+struct UrlPattern {
+  protocol : CompiledComponent
+  username : CompiledComponent
+  password : CompiledComponent
+  hostname : CompiledComponent
+  port : CompiledComponent
+  pathname : CompiledComponent
+  search : CompiledComponent
+  hash : CompiledComponent
 }

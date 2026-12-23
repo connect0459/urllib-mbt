@@ -16,8 +16,8 @@ let utf16_surrogate_mask : Int32 = 0x3FF
 ///|
 /// A mutable list of name/value string pairs used to encode
 /// `application/x-www-form-urlencoded` data.
-pub struct UrlSearchParams {
-  priv mut list : Array[(String, String)]
+struct UrlSearchParams {
+  mut list : Array[(String, String)]
 }
 
 ///|

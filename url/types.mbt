@@ -57,15 +57,15 @@ pub extend Origin with @moonbitlang/core/debug.Debug::{to_repr}
 /// An immutable parsed URL. All setter methods return a new `Url` value
 /// rather than modifying this one.
 #derive(Eq, Debug)
-pub struct Url {
-  priv scheme : String
-  priv username : String
-  priv password : String
-  priv host : Host?
-  priv port : Int32?
-  priv path : UrlPath
-  priv query : String?
-  priv fragment : String?
+struct Url {
+  scheme : String
+  username : String
+  password : String
+  host : Host?
+  port : Int32?
+  path : UrlPath
+  query : String?
+  fragment : String?
 }
 
 ///|

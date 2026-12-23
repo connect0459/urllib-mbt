@@ -47,9 +47,7 @@ pub fn Origin::to_repr(Self) -> @debug.Repr
 pub fn Origin::unicode_serialization(Self) -> String
 
 #derive(Eq, @debug.Debug)
-pub struct Url {
-  // private fields
-}
+type Url
 pub fn Url::authority(Self) -> String
 pub fn Url::domain(Self) -> String?
 pub fn Url::equal(Self, Self) -> Bool
@@ -112,9 +110,7 @@ pub impl @json.ToJson for Url
 type UrlPath
 pub fn UrlPath::to_repr(Self) -> @debug.Repr
 
-pub struct UrlSearchParams {
-  // private fields
-}
+type UrlSearchParams
 pub fn UrlSearchParams::append(Self, String, String) -> Unit
 pub fn UrlSearchParams::delete(Self, String) -> Unit
 pub fn UrlSearchParams::delete_entry(Self, String, String) -> Unit

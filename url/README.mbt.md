@@ -149,7 +149,7 @@ test {
 ### `Url` type
 
 ```mbt nocheck
-pub struct Url { /* private fields */ } derive(Eq, @debug.Debug)
+struct Url { /* private fields */ } derive(Eq, @debug.Debug)
 pub impl Show  for Url  // href()
 pub impl ToJson for Url // href()
 ```
@@ -416,7 +416,7 @@ Raised by `parse`, `parse_with_base`, `parse_with_params`, `from_file_path`, `fr
 ### `UrlSearchParams` type
 
 ```mbt nocheck
-pub struct UrlSearchParams { /* private fields */ }
+struct UrlSearchParams { /* private fields */ }
 pub impl Show for UrlSearchParams
 ```
 
