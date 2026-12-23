@@ -13,6 +13,6 @@ keywords = [ "url", "whatwg", "urlpattern" ]
 description = "A WHATWG-compliant URL and URLPattern library for MoonBit"
 
 import {
-  "moonbitlang/x@0.5.9",
-  "moonbitlang/quickcheck@0.15.1",
+  "moonbitlang/x@0.5.10",
+  "moonbitlang/quickcheck@0.15.2",
 }
