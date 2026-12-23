@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "connect0459/urllib/urlpattern"
 
 import {
@@ -16,9 +16,7 @@ pub fn UrlPatternError::to_string(Self) -> String
 pub impl Show for UrlPatternError
 
 // Types and methods
-pub struct UrlPattern {
-  // private fields
-}
+type UrlPattern
 pub fn UrlPattern::compare_component(UrlPatternComponent, Self, Self) -> Int32
 pub fn UrlPattern::exec_init(Self, UrlPatternInit) -> UrlPatternResult?
 pub fn UrlPattern::exec_url(Self, String, base_url? : String) -> UrlPatternResult?
@@ -53,17 +51,13 @@ pub fn UrlPatternComponent::not_equal(Self, Self) -> Bool
 pub fn UrlPatternComponent::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct UrlPatternComponentResult {
-  // private fields
-}
+type UrlPatternComponentResult
 pub fn UrlPatternComponentResult::groups(Self) -> Map[String, String?]
 pub fn UrlPatternComponentResult::input(Self) -> String
 pub fn UrlPatternComponentResult::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct UrlPatternInit {
-  // private fields
-}
+type UrlPatternInit
 pub fn UrlPatternInit::new(protocol? : String?, username? : String?, password? : String?, hostname? : String?, port? : String?, pathname? : String?, search? : String?, hash? : String?, base_url? : String?) -> Self
 pub fn UrlPatternInit::to_repr(Self) -> @debug.Repr
 
@@ -75,9 +69,7 @@ pub enum UrlPatternInput {
 pub fn UrlPatternInput::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
-pub struct UrlPatternResult {
-  // private fields
-}
+type UrlPatternResult
 pub fn UrlPatternResult::hash(Self) -> UrlPatternComponentResult?
 pub fn UrlPatternResult::hostname(Self) -> UrlPatternComponentResult?
 pub fn UrlPatternResult::inputs(Self) -> Array[UrlPatternInput]

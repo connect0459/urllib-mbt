@@ -73,7 +73,7 @@ test {
 ### `UrlPattern` type
 
 ```mbt nocheck
-pub struct UrlPattern { /* private fields */ }
+struct UrlPattern { /* private fields */ }
 ```
 
 #### UrlPattern constructors
@@ -202,7 +202,7 @@ test {
 ### `UrlPatternInit` type
 
 ```mbt nocheck
-pub struct UrlPatternInit { /* private fields */ }
+struct UrlPatternInit { /* private fields */ }
 pub fn UrlPatternInit::new(
   protocol? : String?,
   username? : String?,
@@ -244,7 +244,7 @@ Used as the component selector in `compare_component` and `generate`.
 ### `UrlPatternResult` type
 
 ```mbt nocheck
-pub struct UrlPatternResult { /* private fields */ }
+struct UrlPatternResult { /* private fields */ }
 ```
 
 Returned by `exec_url` and `exec_init`.
@@ -268,7 +268,7 @@ When the call returns `Some(result)`, every component getter returns `Some(...)`
 ### `UrlPatternComponentResult` type
 
 ```mbt nocheck
-pub struct UrlPatternComponentResult { /* private fields */ }
+struct UrlPatternComponentResult { /* private fields */ }
 ```
 
 | Method | Returns | Description |
