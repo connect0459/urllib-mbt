@@ -22,6 +22,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-24
+
+### Miscellaneous
+
+- **chore**: bump `moonbitlang/x` from 0.5.9 to 0.5.10 and `moonbitlang/quickcheck` from 0.15.1 to 0.15.2; only tests import them, but consumers now resolve at least these versions (#154)
+- **refactor**: declare the types that hide all their fields as abstract types, which clears a warning that the current toolchain reports when the module is built directly and that fails `moon check --deny-warn`; they expose the type name only, as before (#152)
+- **test**: add a structured URL generator, so that the property tests exercise inputs that parse (#149)
+- **docs**: allow docstrings on public APIs, simplify the Git conventions in the agent instructions, and refine the module description (#147, #151)
+- **ci**: bump `softprops/action-gh-release` from 3.0.4 to 3.0.5 and `hustcer/setup-moonbit` from 1.26 to 1.27, and fail the CI gate on any result other than success or skipped (#148, #150, #153)
+- **note**: the sources are written for the current toolchain (`moon` 0.1.20261218), which CI installs as `latest`; older toolchains are not covered and may fail to build them
+
 ## [0.7.0] - 2026-12-07
 
 ### Added
@@ -305,7 +316,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-[Unreleased]: <https://github.com/connect0459/urllib-mbt/compare/v0.7.0...HEAD>
+[Unreleased]: <https://github.com/connect0459/urllib-mbt/compare/v0.7.1...HEAD>
+[0.7.1]: <https://github.com/connect0459/urllib-mbt/compare/v0.7.0...v0.7.1>
 [0.7.0]: <https://github.com/connect0459/urllib-mbt/compare/v0.6.1...v0.7.0>
 [0.6.1]: <https://github.com/connect0459/urllib-mbt/compare/v0.6.0...v0.6.1>
 [0.6.0]: <https://github.com/connect0459/urllib-mbt/compare/v0.5.1...v0.6.0>
